@@ -5,6 +5,7 @@ A Pakistani-style Discord entertainment bot with desi jokes, chai humour, friend
 ## Features (v0.1.0)
 
 - `/joke` — Pakistani/desi jokes (Roman Urdu and English).
+- `/meme` — fetches a random, non-NSFW image meme from Reddit using the free Meme API (no API key required).
 - `/chai` — a fresh chai-themed response.
 - `/roast` — friendly, light-hearted roasts (never intended to target protected traits).
 - `/trivia` and `/answer` — Pakistani/general knowledge trivia.
