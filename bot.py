@@ -9,6 +9,8 @@ import os
 import random
 import re
 
+import aiohttp
+
 import discord
 from discord import app_commands
 from discord.ext import commands
@@ -83,6 +85,7 @@ async def help_command(interaction: discord.Interaction) -> None:
                           description="A little desi masti for your server!",
                           color=discord.Color.green())
     embed.add_field(name="/joke", value="Get a Pakistani/desi joke.", inline=False)
+    embed.add_field(name="/meme", value="Fetch a random, safe meme from Reddit.", inline=False)
     embed.add_field(name="/chai", value="Get a fresh cup of chai humour.", inline=False)
     embed.add_field(name="/roast [member]", value="Give someone a friendly, harmless roast.", inline=False)
     embed.add_field(name="/trivia", value="Start a Pakistan/general knowledge question.", inline=False)
@@ -96,6 +99,56 @@ async def help_command(interaction: discord.Interaction) -> None:
 @bot.tree.command(name="joke", description="Get a Pakistani-style desi joke.")
 async def joke(interaction: discord.Interaction) -> None:
     await interaction.response.send_message(random.choice(JOKES))
+
+
+@bot.tree.command(name="meme", description="Fetch a random meme from Reddit.")
+async def meme(interaction: discord.Interaction) -> None:
+    await interaction.response.defer(thinking=True)
+    api_url = "https://meme-api.com/gimme"
+    timeout = aiohttp.ClientTimeout(total=12)
+    try:
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            for _ in range(4):
+                async with session.get(api_url) as response:
+                    response.raise_for_status()
+                    data = await response.json(content_type=None)
+
+                # Never post content marked NSFW or as a spoiler.
+                if data.get("nsfw") or data.get("spoiler"):
+                    continue
+
+                image_url = data.get("url", "")
+                post_url = data.get("postLink", "")
+                title = data.get("title") or "Random meme"
+                subreddit = data.get("subreddit") or "Reddit"
+                author = data.get("author") or "unknown"
+
+                # Discord embeds need a direct, supported image URL.
+                path = image_url.split("?", 1)[0].lower()
+                if (not image_url.startswith("https://")
+                        or not path.endswith((".jpg", ".jpeg", ".png", ".gif", ".webp"))
+                        or not post_url.startswith("https://")):
+                    continue
+
+                embed = discord.Embed(
+                    title=title[:256],
+                    url=post_url,
+                    description=f"From r/{subreddit} • Posted by u/{author}",
+                    color=discord.Color.green(),
+                )
+                embed.set_image(url=image_url)
+                embed.set_footer(text=f"Reddit source • {data.get('ups', 0)} upvotes")
+                await interaction.followup.send(embed=embed)
+                return
+
+        await interaction.followup.send(
+            "Yaar, I couldn't find a safe image meme right now. Please try /meme again. 😅"
+        )
+    except (aiohttp.ClientError, TimeoutError, ValueError, KeyError):
+        log.exception("Meme API request failed.")
+        await interaction.followup.send(
+            "Meme service is having a little chai break. Please try again in a moment. ☕"
+        )
 
 
 @bot.tree.command(name="chai", description="Serve a cup of Pakistani chai humour.")
