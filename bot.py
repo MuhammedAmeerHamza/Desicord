@@ -101,30 +101,39 @@ async def joke(interaction: discord.Interaction) -> None:
     await interaction.response.send_message(random.choice(JOKES))
 
 
-@bot.tree.command(name="meme", description="Fetch a random meme from Reddit.")
+@bot.tree.command(name="meme", description="Fetch a Pakistani/desi meme.")
 async def meme(interaction: discord.Interaction) -> None:
     await interaction.response.defer(thinking=True)
-    api_url = "https://meme-api.com/gimme"
-    timeout = aiohttp.ClientTimeout(total=12)
+
+    # Prioritise communities focused on Pakistani humour and memes.
+    # Do not silently fall back to generic English meme subreddits.
+    meme_subreddits = ["chutyapa", "PakMemeistan"]
+    random.shuffle(meme_subreddits)
+    timeout = aiohttp.ClientTimeout(total=10)
+
     try:
         async with aiohttp.ClientSession(timeout=timeout) as session:
-            for _ in range(4):
-                async with session.get(api_url) as response:
-                    response.raise_for_status()
-                    data = await response.json(content_type=None)
+            for subreddit in meme_subreddits:
+                try:
+                    async with session.get(
+                        f"https://meme-api.com/gimme/{subreddit}"
+                    ) as response:
+                        response.raise_for_status()
+                        data = await response.json(content_type=None)
+                except (aiohttp.ClientError, TimeoutError, ValueError):
+                    log.warning("Could not fetch a meme from r/%s.", subreddit)
+                    continue
 
-                # Never post content marked NSFW or as a spoiler.
                 if data.get("nsfw") or data.get("spoiler"):
                     continue
 
                 image_url = data.get("url", "")
                 post_url = data.get("postLink", "")
-                title = data.get("title") or "Random meme"
-                subreddit = data.get("subreddit") or "Reddit"
+                title = data.get("title") or "Pakistani / desi meme"
+                source_subreddit = data.get("subreddit") or subreddit
                 author = data.get("author") or "unknown"
-
-                # Discord embeds need a direct, supported image URL.
                 path = image_url.split("?", 1)[0].lower()
+
                 if (not image_url.startswith("https://")
                         or not path.endswith((".jpg", ".jpeg", ".png", ".gif", ".webp"))
                         or not post_url.startswith("https://")):
@@ -133,7 +142,7 @@ async def meme(interaction: discord.Interaction) -> None:
                 embed = discord.Embed(
                     title=title[:256],
                     url=post_url,
-                    description=f"From r/{subreddit} • Posted by u/{author}",
+                    description=f"🇵🇰 Pakistani / desi humour • r/{source_subreddit}\nShared by u/{author}",
                     color=discord.Color.green(),
                 )
                 embed.set_image(url=image_url)
@@ -142,10 +151,11 @@ async def meme(interaction: discord.Interaction) -> None:
                 return
 
         await interaction.followup.send(
-            "Yaar, I couldn't find a safe image meme right now. Please try /meme again. 😅"
+            "🇵🇰 No suitable Pakistani meme is available right now. "
+            "Please try /meme again later — I won't replace it with a random English meme."
         )
-    except (aiohttp.ClientError, TimeoutError, ValueError, KeyError):
-        log.exception("Meme API request failed.")
+    except Exception:
+        log.exception("Unexpected error while fetching a Pakistani meme.")
         await interaction.followup.send(
             "Meme service is having a little chai break. Please try again in a moment. ☕"
         )
