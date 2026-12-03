@@ -1,18 +1,8 @@
-<!--
-Desicord artwork:
-  assets/desicord-banner.png  <- original wide Pakistan flagscape image
-  assets/desicord-logo.png    <- original square neon emblem image
-Add the two original PNG files at these paths in the repository.
--->
+# Desicord 🇵🇰
 
 <div align="center">
 
-  <img src="assets/desicord-banner.png" alt="Desicord — Pakistan flagscape banner" width="100%">
-
-  <img src="assets/desicord-logo.png" alt="Desicord neon Pakistani Discord emblem" width="180">
-
-  <h1>Desicord 🇵🇰</h1>
-  <p><strong>A little desi masti for your Discord server.</strong></p>
+  <h2>A little desi masti for your Discord server.</h2>
   <p>Pakistani jokes • Chai humour • Friendly roasts • Memes • Trivia • Mini-games</p>
 
 </div>
@@ -127,9 +117,6 @@ Desicord syncs global slash commands on startup. Discord can take a little while
 
 ```text
 Desicord/
-├── assets/
-│   ├── desicord-banner.png
-│   └── desicord-logo.png
 ├── bot.py
 ├── meme_center.py
 ├── requirements.txt
