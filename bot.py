@@ -85,7 +85,8 @@ async def help_command(interaction: discord.Interaction) -> None:
                           description="A little desi masti for your server!",
                           color=discord.Color.green())
     embed.add_field(name="/joke", value="Get a Pakistani/desi joke.", inline=False)
-    embed.add_field(name="/meme", value="Fetch a random, safe meme from Reddit.", inline=False)
+    embed.add_field(name="/meme", value="Get a meme matching this server's preferences.", inline=False)
+    embed.add_field(name="/meme-settings", value="Admins: customise meme categories, regions and languages.", inline=False)
     embed.add_field(name="/chai", value="Get a fresh cup of chai humour.", inline=False)
     embed.add_field(name="/roast [member]", value="Give someone a friendly, harmless roast.", inline=False)
     embed.add_field(name="/trivia", value="Start a Pakistan/general knowledge question.", inline=False)
@@ -101,64 +102,36 @@ async def joke(interaction: discord.Interaction) -> None:
     await interaction.response.send_message(random.choice(JOKES))
 
 
-@bot.tree.command(name="meme", description="Fetch a Pakistani/desi meme.")
+@bot.tree.command(name="meme", description="Fetch a meme matching this server's preferences.")
 async def meme(interaction: discord.Interaction) -> None:
+    if interaction.guild_id is None:
+        await interaction.response.send_message("Use /meme inside a server, yaar! 🇵🇰", ephemeral=True)
+        return
     await interaction.response.defer(thinking=True)
-
-    # Prioritise communities focused on Pakistani humour and memes.
-    # Do not silently fall back to generic English meme subreddits.
-    meme_subreddits = ["chutyapa", "PakMemeistan"]
-    random.shuffle(meme_subreddits)
-    timeout = aiohttp.ClientTimeout(total=10)
-
     try:
-        async with aiohttp.ClientSession(timeout=timeout) as session:
-            for subreddit in meme_subreddits:
-                try:
-                    async with session.get(
-                        f"https://meme-api.com/gimme/{subreddit}"
-                    ) as response:
-                        response.raise_for_status()
-                        data = await response.json(content_type=None)
-                except (aiohttp.ClientError, TimeoutError, ValueError):
-                    log.warning("Could not fetch a meme from r/%s.", subreddit)
-                    continue
-
-                if data.get("nsfw") or data.get("spoiler"):
-                    continue
-
-                image_url = data.get("url", "")
-                post_url = data.get("postLink", "")
-                title = data.get("title") or "Pakistani / desi meme"
-                source_subreddit = data.get("subreddit") or subreddit
-                author = data.get("author") or "unknown"
-                path = image_url.split("?", 1)[0].lower()
-
-                if (not image_url.startswith("https://")
-                        or not path.endswith((".jpg", ".jpeg", ".png", ".gif", ".webp"))
-                        or not post_url.startswith("https://")):
-                    continue
-
-                embed = discord.Embed(
-                    title=title[:256],
-                    url=post_url,
-                    description=f"🇵🇰 Pakistani / desi humour • r/{source_subreddit}\nShared by u/{author}",
-                    color=discord.Color.green(),
-                )
-                embed.set_image(url=image_url)
-                embed.set_footer(text=f"Reddit source • {data.get('ups', 0)} upvotes")
-                await interaction.followup.send(embed=embed)
-                return
-
-        await interaction.followup.send(
-            "🇵🇰 No suitable Pakistani meme is available right now. "
-            "Please try /meme again later — I won't replace it with a random English meme."
-        )
+        embed = await fetch_meme_embed(load_preferences(interaction.guild_id))
+        if embed is None:
+            await interaction.followup.send("No suitable meme is available from your selected sources right now. Try again later or change /meme-settings.")
+            return
+        await interaction.followup.send(embed=embed)
     except Exception:
-        log.exception("Unexpected error while fetching a Pakistani meme.")
-        await interaction.followup.send(
-            "Meme service is having a little chai break. Please try again in a moment. ☕"
-        )
+        log.exception("Unexpected error while fetching a meme.")
+        await interaction.followup.send("The meme service is taking a chai break. Please try again. ☕")
+
+
+@bot.tree.command(name="meme-settings", description="Choose this server's meme categories, regions and languages.")
+@app_commands.guild_only()
+@app_commands.default_permissions(manage_guild=True)
+async def meme_settings(interaction: discord.Interaction) -> None:
+    if not interaction.user.guild_permissions.manage_guild:
+        await interaction.response.send_message("Only server admins with Manage Server permission can change meme preferences.", ephemeral=True)
+        return
+    view = MemeSettingsView(interaction.guild_id, interaction.user.id)
+    embed = discord.Embed(title="🇵🇰 Desicord Meme Center",
+        description="Select multiple categories, countries/cultures and preferred languages. Your choices are saved for this server.\n\nInclude **Nostalgia & Archive** for classic internet memes and old viral formats.",
+        color=discord.Color.green())
+    embed.set_footer(text="Public meme sources can change; some selections may have fewer available posts.")
+    await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
 
 
 @bot.tree.command(name="chai", description="Serve a cup of Pakistani chai humour.")
