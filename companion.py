@@ -1,4 +1,4 @@
-"""Desicord AI Companion: opt-in, context-aware, low-noise server participation."""
+"""Desicord AI Companion: opt-in, contextual and low-noise server participation."""
 from __future__ import annotations
 
 import logging
@@ -7,10 +7,13 @@ import time
 
 import discord
 from discord import app_commands
-from discord.ext import commands
+from discord.ext import commands, tasks
 
 from companion_ai import generate_text
-from companion_storage import consume_limit, get_settings, update_settings
+from companion_storage import (
+    consume_limit, get_pending_question, get_settings, mark_question_answered,
+    record_question, update_settings,
+)
 
 log = logging.getLogger("desicord.companion")
 NOTICE = (
@@ -25,10 +28,18 @@ PERSONALITIES = {
     "rage": "Full Rage Roast",
 }
 LANGUAGES = ["Roman Urdu", "Urdu", "English", "Hindi"]
+SCHEDULER_TICK_SECONDS = 300
+CHECK_COOLDOWN_SECONDS = 240
+CHANNEL_COOLDOWN_SECONDS = 900
+GUILD_COOLDOWN_SECONDS = 600
 
 
 def _is_admin(interaction: discord.Interaction) -> bool:
     return bool(interaction.guild and interaction.user.guild_permissions.manage_guild)
+
+
+def _looks_like_question(text: str) -> bool:
+    return "?" in text and len(text.strip()) >= 8
 
 
 async def _context(message: discord.Message, limit: int = 12) -> str:
@@ -44,6 +55,27 @@ async def _context(message: discord.Message, limit: int = 12) -> str:
     if current:
         lines.append(f"{message.author.display_name[:60]}: {current[:700]}")
     return "\n".join(lines[-13:])
+
+
+async def _channel_context(channel: discord.TextChannel, limit: int = 12) -> str:
+    lines: list[str] = []
+    try:
+        async for item in channel.history(limit=limit, oldest_first=True):
+            text = discord.utils.escape_mentions(item.clean_content.strip())
+            if text:
+                lines.append(f"{item.author.display_name[:60]}: {text[:400]}")
+    except (discord.Forbidden, discord.HTTPException):
+        log.info("Could not read recent history in channel %s.", channel.id)
+        return ""
+    return "\n".join(lines)
+
+
+def _remember_if_question(message: discord.Message, text: str) -> None:
+    if message.guild and _looks_like_question(text):
+        try:
+            record_question(message.guild.id, message.channel.id, message.id, text)
+        except Exception:
+            log.exception("Could not save Companion question %s.", message.id)
 
 
 class _ChannelPicker(discord.ui.ChannelSelect):
@@ -100,7 +132,8 @@ class CompanionSetupView(discord.ui.View):
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.owner_id or not _is_admin(interaction):
-            await interaction.response.send_message("Only the admin who opened this setup can change it.", ephemeral=True)
+            await interaction.response.send_message(
+                "Only the admin who opened this setup can change it.", ephemeral=True)
             return False
         return True
 
@@ -128,6 +161,13 @@ class Companion(commands.GroupCog, group_name="companion",
         self.bot = bot
         self._channel_last_spoke: dict[int, float] = {}
         self._guild_last_spoke: dict[int, float] = {}
+
+    async def cog_load(self) -> None:
+        if not self.autonomous_starters.is_running():
+            self.autonomous_starters.start()
+
+    def cog_unload(self) -> None:
+        self.autonomous_starters.cancel()
 
     async def _admin_only(self, interaction: discord.Interaction) -> bool:
         if not _is_admin(interaction):
@@ -193,7 +233,7 @@ class Companion(commands.GroupCog, group_name="companion",
             await interaction.response.send_message("The Companion is disabled. Run /companion enable first.", ephemeral=True)
             return
         update_settings(interaction.guild_id, paused=False)
-        await interaction.response.send_message("▶️ Companion resumed.", ephemeral=True)
+        await interaction.response.send_message("▶️ Desicord is back. Let the masti resume. 😄", ephemeral=True)
 
     @app_commands.command(name="channels", description="Show approved Companion channels.")
     @app_commands.guild_only()
@@ -241,7 +281,8 @@ class Companion(commands.GroupCog, group_name="companion",
             f"Personality: **{PERSONALITIES[settings['personality']]}**\n"
             f"Language priority: **{' → '.join(settings['language_priority'])}**\n"
             f"Autonomous eligibility interval: **{settings['interval_minutes']} minutes**\n"
-            "The interval does not trigger automatic posts. Direct mentions and replies are handled separately.",
+            "It can occasionally start a conversation or join one when it has something useful or funny to add. "
+            "It will not post just because a timer expires.",
             ephemeral=True)
 
     @app_commands.command(name="privacy", description="Explain Companion message processing.")
@@ -251,7 +292,8 @@ class Companion(commands.GroupCog, group_name="companion",
             "🔎 **AI Companion privacy**\n"
             "• It processes only channels explicitly selected by a server admin.\n"
             "• A limited excerpt of recent text messages may be sent to Google's Gemini API for a response.\n"
-            "• It does not intentionally store full chat transcripts. Short-lived context is read from Discord history.\n"
+            "• It stores only short-lived metadata for questions Desicord itself asks, so it can recognise replies. "
+            "Question text and message/channel IDs are retained for up to 14 days; this is not a full chat transcript.\n"
             "• It does not inspect private DMs or listen to voice audio.\n"
             "• Google may process API prompts under the terms of the selected Gemini tier. Do not enable this in confidential channels.\n"
             "• Admins can pause or disable the Companion at any time.",
@@ -271,11 +313,74 @@ class Companion(commands.GroupCog, group_name="companion",
         await interaction.response.defer(thinking=True)
         prompt = f"Server: {interaction.guild.name}\nQuestion from {interaction.user.display_name}: {question}\nAnswer naturally."
         answer = await generate_text(prompt, mode="answer", personality=settings["personality"],
-                                      languages=settings["language_priority"])
+                                     languages=settings["language_priority"])
         if not answer:
             await interaction.followup.send("My Gemini connection is having a temporary chai break. Please try again shortly.")
             return
-        await interaction.followup.send(answer, allowed_mentions=discord.AllowedMentions.none())
+        sent = await interaction.followup.send(answer, allowed_mentions=discord.AllowedMentions.none(), wait=True)
+        _remember_if_question(sent, answer)
+
+    @tasks.loop(seconds=SCHEDULER_TICK_SECONDS)
+    async def autonomous_starters(self) -> None:
+        """Periodically consider a starter; never post on a fixed timer."""
+        now = time.time()
+        for guild in list(self.bot.guilds):
+            try:
+                settings = get_settings(guild.id)
+                if not settings["enabled"] or settings["paused"] or not settings["channel_ids"]:
+                    continue
+                if now - settings["last_autonomous_at"] < settings["interval_minutes"] * 60:
+                    continue
+                if now - settings["last_autonomous_check_at"] < CHECK_COOLDOWN_SECONDS:
+                    continue
+                # Persist the check before sampling so restarts cannot cause repeated Gemini calls.
+                update_settings(guild.id, last_autonomous_check_at=now)
+                if random.random() > 0.25:
+                    continue
+                eligible_channels = []
+                for channel_id in settings["channel_ids"]:
+                    channel = guild.get_channel(channel_id)
+                    if isinstance(channel, discord.TextChannel):
+                        permissions = channel.permissions_for(guild.me) if guild.me else None
+                        if permissions and permissions.view_channel and permissions.send_messages and permissions.read_message_history:
+                            eligible_channels.append(channel)
+                if not eligible_channels:
+                    continue
+                channel = random.choice(eligible_channels)
+                if now - self._channel_last_spoke.get(channel.id, 0) < CHANNEL_COOLDOWN_SECONDS:
+                    continue
+                if now - self._guild_last_spoke.get(guild.id, 0) < GUILD_COOLDOWN_SECONDS:
+                    continue
+                recent = await _channel_context(channel)
+                prompt = (
+                    f"Server: {guild.name}\nChannel: #{channel.name}\n"
+                    f"Recent conversation (may be empty):\n{recent or '[No recent messages]'}\n\n"
+                    "Consider starting a fresh, short, low-pressure conversation as a server member. "
+                    "Use a topic that fits the community and does not repeat the recent discussion. "
+                    "A playful gaming question or light observation is welcome. Do not ask about private "
+                    "or sensitive matters, politics, religion, or personal problems. If the timing or context "
+                    "is not right, output exactly [SKIP]."
+                )
+                async with channel.typing():
+                    answer = await generate_text(prompt, mode="starter",
+                        personality=settings["personality"], languages=settings["language_priority"])
+                if not answer or answer.strip().upper() == "[SKIP]":
+                    continue
+                if not consume_limit(guild.id, "ambient", 3, 3600):
+                    continue
+                sent = await channel.send(answer, allowed_mentions=discord.AllowedMentions.none())
+                _remember_if_question(sent, answer)
+                self._channel_last_spoke[channel.id] = now
+                self._guild_last_spoke[guild.id] = now
+                update_settings(guild.id, last_autonomous_at=now)
+            except (discord.Forbidden, discord.HTTPException):
+                log.exception("Autonomous starter failed in guild %s.", guild.id)
+            except Exception:
+                log.exception("Unexpected autonomous starter error in guild %s.", guild.id)
+
+    @autonomous_starters.before_loop
+    async def before_autonomous_starters(self) -> None:
+        await self.bot.wait_until_ready()
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message) -> None:
@@ -286,7 +391,10 @@ class Companion(commands.GroupCog, group_name="companion",
             return
         if not self.bot.user or not message.content.strip():
             return
+
         direct = self.bot.user in message.mentions
+        referenced_message: discord.Message | None = None
+        pending_question = None
         if message.reference:
             referenced = message.reference.resolved
             if referenced is None and message.reference.message_id:
@@ -294,13 +402,29 @@ class Companion(commands.GroupCog, group_name="companion",
                     referenced = await message.channel.fetch_message(message.reference.message_id)
                 except (discord.NotFound, discord.Forbidden, discord.HTTPException):
                     referenced = None
-            direct = direct or bool(isinstance(referenced, discord.Message) and referenced.author.id == self.bot.user.id)
+            if isinstance(referenced, discord.Message) and referenced.author.id == self.bot.user.id:
+                direct = True
+                referenced_message = referenced
+                pending_question = get_pending_question(
+                    message.guild.id, message.channel.id, referenced.id)
+
         now = time.time()
         if direct:
             if not consume_limit(message.guild.id, "direct", 10, 3600):
                 return
             context = await _context(message)
-            prompt = f"Server: {message.guild.name}\nRecent conversation (oldest first):\n{context}\nRespond to the latest message."
+            question_context = ""
+            if pending_question:
+                question_context = (
+                    "\nYou are being directly answered: your earlier question was "
+                    f"'{pending_question['question']}'. Treat this message as the member's answer "
+                    "to that question, acknowledge it naturally, and continue the conversation."
+                )
+            prompt = (
+                f"Server: {message.guild.name}\nRecent conversation (oldest first):\n{context}\n"
+                f"{question_context}\nRespond naturally to the latest message. If it answers your earlier question, "
+                "show that you remember asking it. Do not pretend to remember anything else."
+            )
             async with message.channel.typing():
                 answer = await generate_text(prompt, mode="answer", personality=settings["personality"],
                                              languages=settings["language_priority"])
@@ -308,24 +432,33 @@ class Companion(commands.GroupCog, group_name="companion",
                 await message.reply("My Gemini connection is having a temporary chai break. Try me again shortly.",
                                     mention_author=False, allowed_mentions=discord.AllowedMentions.none())
                 return
-            await message.reply(answer, mention_author=False, allowed_mentions=discord.AllowedMentions.none())
+            try:
+                sent = await message.reply(answer, mention_author=False,
+                    allowed_mentions=discord.AllowedMentions.none())
+                _remember_if_question(sent, answer)
+                if pending_question and referenced_message:
+                    mark_question_answered(referenced_message.id)
+            except (discord.Forbidden, discord.HTTPException):
+                log.exception("Could not reply to message %s.", message.id)
             return
 
-        # The configured interval is an eligibility gate, never a scheduled posting trigger.
+        # The interval is an eligibility gate, never a scheduled posting trigger.
         if now - settings["last_autonomous_at"] < settings["interval_minutes"] * 60:
             return
-        if now - self._channel_last_spoke.get(message.channel.id, 0) < 900:
+        if now - self._channel_last_spoke.get(message.channel.id, 0) < CHANNEL_COOLDOWN_SECONDS:
             return
-        if now - self._guild_last_spoke.get(message.guild.id, 0) < 600:
+        if now - self._guild_last_spoke.get(message.guild.id, 0) < GUILD_COOLDOWN_SECONDS:
             return
-        # Sample only a small fraction of messages so the Companion does not
-        # turn every incoming message into an AI request.
         if random.random() > 0.025:
             return
         context = await _context(message)
-        prompt = (f"Server: {message.guild.name}\nConversation context (oldest first):\n{context}\n"
-                  "Decide whether to join this exact conversation now. Do not force a joke or change topic. "
-                  "If no meaningful contribution fits, output exactly [SKIP].")
+        prompt = (
+            f"Server: {message.guild.name}\nConversation context (oldest first):\n{context}\n"
+            "Decide whether to join this exact conversation now. React naturally to casual statements, "
+            "gaming stories, jokes and playful arguments; you do not need to wait for a question. "
+            "Add an original, relevant joke or observation when it genuinely fits. Do not force a roast "
+            "or change the subject. If no meaningful contribution fits, output exactly [SKIP]."
+        )
         async with message.channel.typing():
             answer = await generate_text(prompt, mode="chat", personality=settings["personality"],
                                          languages=settings["language_priority"])
@@ -334,10 +467,11 @@ class Companion(commands.GroupCog, group_name="companion",
         if not consume_limit(message.guild.id, "ambient", 3, 3600):
             return
         try:
-            await message.channel.send(answer, allowed_mentions=discord.AllowedMentions.none())
+            sent = await message.channel.send(answer, allowed_mentions=discord.AllowedMentions.none())
         except (discord.Forbidden, discord.HTTPException):
             log.exception("Could not send Companion message in channel %s.", message.channel.id)
             return
+        _remember_if_question(sent, answer)
         self._channel_last_spoke[message.channel.id] = now
         self._guild_last_spoke[message.guild.id] = now
         update_settings(message.guild.id, last_autonomous_at=now)
