@@ -17,7 +17,6 @@ from discord.ext import commands
 from dotenv import load_dotenv
 
 from meme_center import MemeSettingsView, fetch_meme_embed, load_preferences
-from ludo.views import LudoSetupView
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(name)s | %(message)s")
@@ -90,7 +89,6 @@ async def help_command(interaction: discord.Interaction) -> None:
     embed.add_field(name="/joke", value="Get a Pakistani/desi joke.", inline=False)
     embed.add_field(name="/meme", value="Get a meme matching this server's preferences.", inline=False)
     embed.add_field(name="/meme-settings", value="Admins: customise meme categories, regions and languages.", inline=False)
-    embed.add_field(name="/ludo", value="Create a public, private or AI Ludo match with an interactive board.", inline=False)
     embed.add_field(name="/chai", value="Get a fresh cup of chai humour.", inline=False)
     embed.add_field(name="/roast [member]", value="Give someone a friendly, harmless roast.", inline=False)
     embed.add_field(name="/trivia", value="Start a Pakistan/general knowledge question.", inline=False)
@@ -99,16 +97,6 @@ async def help_command(interaction: discord.Interaction) -> None:
     embed.add_field(name="/guess <number>", value="Make a guess.", inline=False)
     embed.set_footer(text="Keep it friendly. Respect everyone in the server.")
     await interaction.response.send_message(embed=embed)
-
-
-@bot.tree.command(name="ludo", description="Create a public, private or AI Ludo match.")
-@app_commands.guild_only()
-async def ludo(interaction: discord.Interaction) -> None:
-    if not isinstance(interaction.user, discord.Member):
-        await interaction.response.send_message("Use /ludo inside a server, yaar!", ephemeral=True)
-        return
-    embed = discord.Embed(title="🎲 Desicord Ludo", description="Choose a public lobby, an invite-only match, or play against Desicord AI. The game is played here in this text channel; voice chat is not required.", color=discord.Color.green())
-    await interaction.response.send_message(embed=embed, view=LudoSetupView(interaction.user), ephemeral=True)
 
 
 @bot.tree.command(name="joke", description="Get a Pakistani-style desi joke.")
