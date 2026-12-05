@@ -162,47 +162,57 @@ Suggestions, bug reports and feature ideas are welcome. Please open an issue wit
 MIT — see [LICENSE](LICENSE).
 
 
-## AI Companion (new, opt-in)
+## AI Companion (opt-in)
 
-Desicord includes an optional Pakistani-style AI Companion powered by the Google Gemini Developer API. It speaks mainly English with occasional natural Roman Urdu, can answer direct mentions/replies, may occasionally join an approved conversation, and can post community discussion questions.
+Desicord's AI Companion is an optional Gemini-powered AI participant for administrator-approved text channels. It is designed to behave like a considerate, consistent server regular: it can answer when mentioned or replied to, and may occasionally join a conversation or start a light discussion when there is a genuinely good opportunity. It is an AI bot and never pretends to be human.
+
+### Configure the Companion
+
+An administrator with **Manage Server** permission runs `/companion setup`. The private setup panel lets the admin:
+
+- Select multiple text channels (up to 25 in one setup).
+- Choose one of three personalities: **Friendly Masti**, **Desi Roast**, or **Full Rage Roast**.
+- Set the minimum interval before autonomous participation is eligible (12 minutes to 6 hours).
+
+The interval is **not** a scheduled posting timer. Desicord does not post just because a timer expires; it considers whether the current conversation is suitable and may remain silent. Direct mentions and replies to Desicord are handled separately, subject to rate limits.
 
 ### Companion commands
 
 | Command | What it does | Who can use it |
 | --- | --- | --- |
-| /companion channel_add | Approves a text channel and posts an AI-processing notice. | Manage Server |
-| /companion channel_remove | Removes a channel from the allowlist. | Manage Server |
-| /companion channels | Lists approved channels. | Everyone |
-| /companion enable | Enables the Companion in approved channels and posts a transparency notice. | Manage Server |
-| /companion disable | Disables the Companion for this server. | Manage Server |
-| /companion pause | Temporarily pauses replies and scheduled questions. | Manage Server |
-| /companion resume | Resumes a paused Companion. | Manage Server |
-| /companion interval | Sets the scheduled discussion-question interval (20–360 minutes). | Manage Server |
-| /companion status | Shows the server's Companion settings and usage caps. | Everyone |
-| /companion privacy | Explains what message context is sent to Gemini. | Everyone |
-| /companion ask | Asks the Companion a question in an approved channel. | Everyone |
+| `/companion setup` | Opens the complete channel, personality and activity setup panel. | Manage Server |
+| `/companion enable` | Enables the saved configuration. | Manage Server |
+| `/companion disable` | Disables Companion activity while retaining settings. | Manage Server |
+| `/companion pause` | Temporarily pauses Companion activity. | Manage Server |
+| `/companion resume` | Resumes an enabled Companion. | Manage Server |
+| `/companion channels` | Lists approved channels. | Everyone |
+| `/companion personality` | Changes the personality. | Manage Server |
+| `/companion language` | Changes the preferred language order. | Manage Server |
+| `/companion status` | Shows the current configuration and status. | Everyone |
+| `/companion privacy` | Explains message processing. | Everyone |
+| `/companion ask` | Asks the Companion a question in an approved channel. | Everyone |
 
-The Companion responds to a direct mention or a reply to one of its messages. It may also participate occasionally in approved-channel conversation. Ambient replies are intentionally rare and cooldown-limited.
+Default language priority is Roman Urdu, Urdu, English, then Hindi. The Companion can adapt to the language being used in the conversation.
 
-### Enable the Companion
+### Gemini setup
 
 1. Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/).
-2. Add the key privately in your hosting provider's environment variables as GEMINI_API_KEY. Never put a real key in GitHub, this repository, or a Discord message.
-3. Optionally set GEMINI_MODEL. The default is gemini-3.5-flash-lite.
-4. In the [Discord Developer Portal](https://discord.com/developers/applications), open your application, go to Bot, and enable the privileged **Message Content Intent**.
-5. Restart the bot after the environment variable and intent changes.
-6. In your server, an admin runs /companion channel_add and selects a text channel. The bot posts a notice explaining that short excerpts may be sent to Google's Gemini API.
-7. An admin runs /companion enable.
+2. Add it privately to the hosting provider's environment variables as `GEMINI_API_KEY`.
+3. Optionally set `GEMINI_MODEL`. The default configured model is `gemini-3.5-flash-lite`.
+4. Enable the privileged **Message Content Intent** in the [Discord Developer Portal](https://discord.com/developers/applications), and keep it enabled in the bot code.
+5. Ensure the bot can view approved channels, read message history, and send messages.
+6. Restart the bot, then run `/companion setup` in your server.
 
-The bot needs permission to view the approved channel, read message history, send messages, and use application commands. Do not approve private staff channels or channels where members share confidential information.
+Never put a real API key or Discord token in GitHub, source code, screenshots, or Discord messages.
 
-### Privacy, limits and fallback
+### Privacy and safeguards
 
-- The Companion operates only in channels explicitly approved by a server admin. It does not process DMs or unapproved channels.
-- For a reply, it sends up to 10 short recent messages as context. It does not intentionally store chat transcripts.
-- Google states that Gemini API free-tier content may be used to improve Google's products. Do not enable this feature in confidential or sensitive channels. Members should be informed before it is enabled.
-- Initial per-server limits: 10 direct AI replies/hour, 5 ambient AI replies/hour, and 3 scheduled questions/day. Ambient replies also have channel and server cooldowns.
-- If the Gemini key is missing or the API is unavailable, direct replies and scheduled questions use simple built-in fallback content. Ambient participation is skipped when AI is unavailable.
-- The Companion is transparent that it is an AI. It is instructed to avoid harassment, targeted bullying, and jokes about sensitive traits. Server admins can use /companion pause or /companion disable at any time.
-- The free tier has changing quotas and availability; these limits are safeguards set by Desicord, not a promise of Google's quota.
+- The Companion processes only text channels explicitly selected by a server administrator.
+- It may send a limited excerpt of recent channel messages to Google's Gemini API to generate a response. Do not enable it in private, confidential, or sensitive channels.
+- It does not intentionally store full chat transcripts or read DMs. It does not listen to voice audio.
+- The Companion is clearly identified as AI and is instructed to avoid harassment, threats, hate, discriminatory content, and jokes about sensitive vulnerabilities.
+- Rate limits and cooldowns reduce unnecessary activity. API failures produce a temporary error response rather than an unrelated hard-coded joke.
+- The Gemini API's availability, model access and free-tier quotas are controlled by Google and may change. The configured model and API key must be tested in the hosting environment.
+- Server administrators can pause or disable the Companion at any time.
 
+The Companion's activity is probabilistic and context-dependent; it is not guaranteed to speak in every conversation or understand inaccessible media such as an image or GIF's contents.
