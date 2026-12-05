@@ -119,6 +119,9 @@ Desicord syncs global slash commands on startup. Discord can take a little while
 Desicord/
 ├── bot.py
 ├── meme_center.py
+├── companion.py
+├── companion_ai.py
+├── companion_storage.py
 ├── requirements.txt
 ├── .env.example
 └── README.md
