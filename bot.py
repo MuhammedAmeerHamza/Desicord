@@ -17,7 +17,6 @@ from discord.ext import commands
 from dotenv import load_dotenv
 
 from meme_center import MemeSettingsView, fetch_meme_embed, load_preferences
-from companion import Companion
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(name)s | %(message)s")
@@ -65,7 +64,6 @@ active_guesses: dict[tuple[int, int], int] = {}
 
 class Desicord(commands.Bot):
     async def setup_hook(self) -> None:
-        await self.add_cog(Companion(self))
         try:
             synced = await self.tree.sync()
             log.info("Synced %s global application commands.", len(synced))
@@ -74,9 +72,6 @@ class Desicord(commands.Bot):
 
 
 intents = discord.Intents.default()
-# Required for the opt-in AI Companion to read messages in admin-approved channels.
-# Also enable Message Content Intent in the Discord Developer Portal.
-intents.message_content = True
 bot = Desicord(command_prefix="!", intents=intents)
 
 
@@ -94,7 +89,6 @@ async def help_command(interaction: discord.Interaction) -> None:
     embed.add_field(name="/joke", value="Get a Pakistani/desi joke.", inline=False)
     embed.add_field(name="/meme", value="Get a meme matching this server's preferences.", inline=False)
     embed.add_field(name="/meme-settings", value="Admins: customise meme categories, regions and languages.", inline=False)
-    embed.add_field(name="/companion", value="Configure the AI Companion or use /companion ask in approved channels.", inline=False)
     embed.add_field(name="/chai", value="Get a fresh cup of chai humour.", inline=False)
     embed.add_field(name="/roast [member]", value="Give someone a friendly, harmless roast.", inline=False)
     embed.add_field(name="/trivia", value="Start a Pakistan/general knowledge question.", inline=False)
