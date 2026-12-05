@@ -17,6 +17,7 @@ from discord.ext import commands
 from dotenv import load_dotenv
 
 from meme_center import MemeSettingsView, fetch_meme_embed, load_preferences
+from companion import Companion
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(name)s | %(message)s")
@@ -64,6 +65,7 @@ active_guesses: dict[tuple[int, int], int] = {}
 
 class Desicord(commands.Bot):
     async def setup_hook(self) -> None:
+        await self.add_cog(Companion(self))
         try:
             synced = await self.tree.sync()
             log.info("Synced %s global application commands.", len(synced))
@@ -72,6 +74,9 @@ class Desicord(commands.Bot):
 
 
 intents = discord.Intents.default()
+# Required for the opt-in AI Companion to read messages in admin-approved channels.
+# Also enable Message Content Intent in the Discord Developer Portal.
+intents.message_content = True
 bot = Desicord(command_prefix="!", intents=intents)
 
 
