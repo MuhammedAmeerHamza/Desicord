@@ -20,18 +20,35 @@ class LudoSetupView(discord.ui.View):
             await interaction.response.send_message("Only the person who opened this setup can create this match.", ephemeral=True)
             return
         await interaction.response.defer(ephemeral=True)
-        lobby = LudoLobbyView(self.creator, private, vs_bot, interaction.channel.id)
+        target_channel = interaction.channel
+        if private:
+            try:
+                target_channel = await interaction.channel.create_thread(
+                    name=f"Desicord-Ludo-{self.creator.display_name[:35]}",
+                    type=discord.ChannelType.private_thread,
+                    invitable=False,
+                    auto_archive_duration=60,
+                )
+                await target_channel.add_user(self.creator)
+            except (discord.Forbidden, discord.HTTPException, AttributeError):
+                await interaction.followup.send(
+                    "I couldn't create a private Ludo thread. Please grant Create Private Threads, Send Messages in Threads, and Manage Threads permissions.",
+                    ephemeral=True,
+                )
+                return
+        lobby = LudoLobbyView(self.creator, private, vs_bot, target_channel.id)
+        lobby.channel = target_channel
+        lobby.players[self.creator.id] = self.creator
         if vs_bot:
-            lobby.players[self.creator.id] = self.creator
             lobby.start_game()
-            message = await interaction.channel.send(embed=lobby.lobby_embed(), view=lobby)
-            lobby.message = message
+        message = await target_channel.send(embed=lobby.lobby_embed(), view=lobby)
+        lobby.message = message
+        if vs_bot:
             await lobby.refresh_game()
-        else:
-            lobby.players[self.creator.id] = self.creator
-            message = await interaction.channel.send(embed=lobby.lobby_embed(), view=lobby)
-            lobby.message = message
-        await interaction.followup.send("Your Ludo lobby has been created in this channel. 🎲", ephemeral=True)
+        await interaction.followup.send(
+            f"Your {'private thread' if private else 'public channel'} Ludo lobby has been created. 🎲",
+            ephemeral=True,
+        )
 
     @discord.ui.button(label="Public · Players can join", style=discord.ButtonStyle.success, row=0)
     async def public_humans(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -55,6 +72,7 @@ class LudoLobbyView(discord.ui.View):
         self.players: dict[int, discord.Member] = {}
         self.invited: set[int] = {creator.id}
         self.message = None
+        self.channel = None
         self.game = None
         self.lock = asyncio.Lock()
         self.finished = False
@@ -145,9 +163,19 @@ class InviteView(discord.ui.View):
 
     @discord.ui.select(cls=discord.ui.UserSelect, placeholder="Choose invited players", min_values=1, max_values=3)
     async def select_users(self, interaction: discord.Interaction, select: discord.ui.UserSelect):
+        added = 0
         for user in select.values:
             self.lobby.invited.add(user.id)
-        await interaction.response.send_message(f"Invited {len(select.values)} member(s). They can now press Join in the private lobby.", ephemeral=True)
+            if self.lobby.channel is not None:
+                try:
+                    await self.lobby.channel.add_user(user)
+                    added += 1
+                except (discord.Forbidden, discord.HTTPException):
+                    pass
+        await interaction.response.send_message(
+            f"Added {added} member(s) to the private thread. They can now press Join in the lobby.",
+            ephemeral=True,
+        )
 
 class RollButton(discord.ui.Button):
     def __init__(self, lobby):
