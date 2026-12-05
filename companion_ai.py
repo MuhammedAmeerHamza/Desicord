@@ -56,9 +56,8 @@ async def generate_text(prompt: str, mode: str = "chat") -> str | None:
             async with aiohttp.ClientSession(timeout=timeout) as session:
                 async with session.post(
                     url,
-                    params={"key": api_key},
                     json=payload,
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
                 ) as response:
                     if response.status != 200:
                         detail = (await response.text())[:500]
