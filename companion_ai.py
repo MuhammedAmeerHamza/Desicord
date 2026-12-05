@@ -57,7 +57,7 @@ async def generate_text(prompt: str, *, mode: str = "chat",
     elif mode == "answer":
         system_instruction += " Answer the latest user message accurately first. Add a witty follow-up only if it naturally fits."
     payload = {
-        "system_instruction": {"parts": [{"text": system_instruction}]},
+        "systemInstruction": {"parts": [{"text": system_instruction}]},
         "contents": [{"role": "user", "parts": [{"text": prompt[:10000]}]}],
         "generationConfig": {
             "temperature": 0.85 if mode != "starter" else 0.95,
