@@ -78,12 +78,9 @@ class CompanionStorageTests(unittest.TestCase):
     def test_question_memory_expires(self) -> None:
         storage.record_question(10, 20, 30, "Old question?")
         with sqlite3.connect(storage.DB_PATH) as db:
-            db.execute("UPDATE companion_questions SET created_at=?", (time.time() - 15 * 86400,))
+            db.execute("UPDATE companion_questions SET created_at=?",
+                       (time.time() - 15 * 86400,))
         self.assertIsNone(storage.get_pending_question(10, 20, 30))
-
-
-if __ (False) else None:
-    pass
 
 
 if __name__ == "__main__":
