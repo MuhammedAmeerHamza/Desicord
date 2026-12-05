@@ -48,6 +48,18 @@ The default preferences focus on Pakistani content, with English, Urdu and Roman
 
 **Meme source note:** the current Meme Center fetches public posts through the free Meme API from selected Reddit communities. Source communities can be unavailable or return no suitable image, so a request may occasionally return no meme. NSFW and spoiler posts are skipped. Language preferences are saved and shown, but the current source-selection system does not verify the actual language of each post; a selected language is therefore a preference, not a guaranteed language filter.
 
+## Ludo mini-game (in development)
+
+Desicord's Ludo feature is being built as a text-channel game; voice-channel access is not required. The planned experience includes:
+
+- Public matches that server members can watch.
+- Private matches for invited players, subject to Discord channel/thread permissions.
+- Two to four seats, with human players and Desicord-controlled AI opponents.
+- A generated visual board with interactive dice and token controls.
+- Standard Ludo movement, captures, safe squares, exact home entry and the three-consecutive-sixes turn penalty.
+
+The first development foundation now includes a standalone rules engine and a Pillow board renderer. The Discord lobby, buttons, AI turn automation, persistent match recovery and /ludo commands are not connected yet, so Ludo is not available in the live bot at this stage.
+
 ## Setup
 
 ### Requirements
