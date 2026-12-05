@@ -30,6 +30,7 @@
 | `/joke` | Sends a random Pakistani/desi joke. | Everyone |
 | `/meme` | Fetches a non-NSFW image meme using the server's saved Meme Center preferences. Use it inside a server. | Everyone |
 | `/meme-settings` | Opens the interactive Meme Center. Select multiple categories, regions/cultures and preferred languages, then save the choices for the server. | Members with **Manage Server** permission |
+| `/ludo` | Opens the Ludo setup. Create a public lobby, an invite-only private-thread match, or play against Desicord AI. Games use buttons in a text channel; voice chat is not required. | Everyone |
 | `/chai` | Sends a random chai-themed Pakistani humour response. | Everyone |
 | `/roast` | Sends a light-hearted roast. You can choose a server member; if you leave the member option blank, it roasts you. | Everyone |
 | `/trivia` | Starts a random Pakistan/general-knowledge question for you in the server. | Everyone |
@@ -48,17 +49,17 @@ The default preferences focus on Pakistani content, with English, Urdu and Roman
 
 **Meme source note:** the current Meme Center fetches public posts through the free Meme API from selected Reddit communities. Source communities can be unavailable or return no suitable image, so a request may occasionally return no meme. NSFW and spoiler posts are skipped. Language preferences are saved and shown, but the current source-selection system does not verify the actual language of each post; a selected language is therefore a preference, not a guaranteed language filter.
 
-## Ludo mini-game (in development)
+## Ludo mini-game
 
-Desicord's Ludo feature is being built as a text-channel game; voice-channel access is not required. The planned experience includes:
+Use `/ludo` in a server text channel to open the game setup. Choose a public lobby, an invite-only private match, or **Play against Desicord AI**.
 
-- Public matches that server members can watch.
-- Private matches for invited players, subject to Discord channel/thread permissions.
-- Two to four seats, with human players and Desicord-controlled AI opponents.
-- A generated visual board with interactive dice and token controls.
-- Standard Ludo movement, captures, safe squares, exact home entry and the three-consecutive-sixes turn penalty.
+- Public lobbies are visible in the channel and support 2–4 human players.
+- Private matches are created in Discord private threads. The bot needs **Create Private Threads**, **Send Messages in Threads**, and **Manage Threads** permissions. The creator can invite members through the lobby's Invite member button.
+- AI mode starts a match between the creator and Desicord AI. The bot rolls and chooses a legal token move automatically.
+- Players use the **Roll Dice** and **Move token** buttons. No voice channel is needed.
+- The game engine includes token movement, captures, safe squares, exact finishing rolls and the three-consecutive-sixes penalty.
 
-The first development foundation now includes a standalone rules engine and a Pillow board renderer. The Discord lobby, buttons, AI turn automation, persistent match recovery and /ludo commands are not connected yet, so Ludo is not available in the live bot at this stage.
+**Development status:** The `/ludo` command and initial lobby/turn controls are now connected in the repository. The current board renderer is an early status-board illustration rather than a finished traditional Ludo track, and game persistence/recovery and full end-to-end testing are still outstanding. Treat this feature as an early test build, not a production-ready release.
 
 ## Setup
 
@@ -131,6 +132,11 @@ Desicord syncs global slash commands on startup. Discord can take a little while
 Desicord/
 ├── bot.py
 ├── meme_center.py
+├── ludo/
+│   ├── game.py
+│   ├── board.py
+│   ├── views.py
+│   └── storage.py
 ├── requirements.txt
 ├── .env.example
 └── README.md
@@ -149,6 +155,14 @@ Desicord/
 Desicord is under active development. Commands and features may change as the project grows. The bot's Top.gg review/listing status is separate from this repository and should not be assumed from the presence of this README.
 
 ## Changelog
+
+### Ludo early test build
+
+- Registered the `/ludo` slash command.
+- Added public lobby and private-thread match setup.
+- Added invite controls and an initial human-versus-Desicord AI mode.
+- Added dice and token-movement buttons with board image refreshes.
+- Added the initial Ludo rules engine and SQLite persistence helpers.
 
 ### Meme Center update
 
