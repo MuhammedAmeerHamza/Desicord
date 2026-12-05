@@ -318,9 +318,8 @@ class Companion(commands.GroupCog, group_name="companion",
             return
         if now - self._guild_last_spoke.get(message.guild.id, 0) < 600:
             return
-        if not consume_limit(message.guild.id, "ambient", 3, 3600):
-            return
-        # Low sampling rate prevents an AI request on every incoming message.
+        # Sample only a small fraction of messages so the Companion does not
+        # turn every incoming message into an AI request.
         if random.random() > 0.025:
             return
         context = await _context(message)
@@ -331,6 +330,8 @@ class Companion(commands.GroupCog, group_name="companion",
             answer = await generate_text(prompt, mode="chat", personality=settings["personality"],
                                          languages=settings["language_priority"])
         if not answer or answer.strip().upper() == "[SKIP]":
+            return
+        if not consume_limit(message.guild.id, "ambient", 3, 3600):
             return
         try:
             await message.channel.send(answer, allowed_mentions=discord.AllowedMentions.none())
