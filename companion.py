@@ -135,18 +135,9 @@ class Companion(commands.GroupCog, group_name="companion", group_description="Co
             await interaction.response.send_message("First approve at least one channel with /companion channel_add.", ephemeral=True)
             return
         update_settings(interaction.guild_id, enabled=True, paused=False)
-        posted = 0
-        for channel_id in settings["channel_ids"]:
-            channel = interaction.guild.get_channel(channel_id)
-            if isinstance(channel, discord.TextChannel):
-                try:
-                    await channel.send(NOTICE, allowed_mentions=discord.AllowedMentions.none())
-                    posted += 1
-                except (discord.Forbidden, discord.HTTPException):
-                    pass
         await interaction.response.send_message(
             f"✅ Companion enabled in {len(settings['channel_ids'])} approved channel(s). "
-            f"Posted {posted} transparency notice(s). Use /companion pause to pause it anytime.",
+            f"Transparency notices are posted when channels are approved. Use /companion pause to pause it anytime.",
             ephemeral=True,
         )
 
@@ -285,11 +276,18 @@ class Companion(commands.GroupCog, group_name="companion", group_description="Co
             return
 
         mentioned = self.bot.user in message.mentions
-        replied_to_bot = bool(
-            message.reference
-            and isinstance(message.reference.resolved, discord.Message)
-            and message.reference.resolved.author.id == self.bot.user.id
-        )
+        replied_to_bot = False
+        if message.reference:
+            referenced = message.reference.resolved
+            if referenced is None and message.reference.message_id:
+                try:
+                    referenced = await message.channel.fetch_message(message.reference.message_id)
+                except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                    referenced = None
+            replied_to_bot = bool(
+                isinstance(referenced, discord.Message)
+                and referenced.author.id == self.bot.user.id
+            )
         direct = mentioned or replied_to_bot
 
         if direct:
