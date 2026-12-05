@@ -177,7 +177,9 @@ An administrator with **Manage Server** permission runs `/companion setup`. The 
 - Choose one of three personalities: **Friendly Masti**, **Desi Roast**, or **Full Rage Roast**.
 - Set the minimum interval before autonomous participation is eligible (12 minutes to 6 hours).
 
-The interval is **not** a scheduled posting timer. Desicord does not post just because a timer expires; it considers whether the current conversation is suitable and may remain silent. Direct mentions and replies to Desicord are handled separately, subject to rate limits.
+The interval is **not** a scheduled posting timer. Desicord does not post just because a timer expires; it considers whether the current conversation is suitable and may remain silent. A low-frequency background check can also consider a spontaneous conversation starter during quiet periods. Direct mentions and replies to Desicord are handled separately, subject to rate limits.
+
+The Companion can remember questions it has asked and recognise a member's reply to the exact Discord message. It stores only the question text and related Discord message/channel/server IDs for up to 14 days, not a full chat transcript. It can react to ordinary statements, gaming stories, jokes and playful arguments without requiring members to ask it a direct question.
 
 ### Companion commands
 
