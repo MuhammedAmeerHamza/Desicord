@@ -9,6 +9,7 @@ import json
 import os
 import sqlite3
 import time
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -48,8 +49,17 @@ def _connect() -> sqlite3.Connection:
     return db
 
 
+@contextmanager
+def _connection():
+    db = _connect()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
 def get_settings(guild_id: int) -> dict[str, Any]:
-    with _connect() as db:
+    with _connection() as db:
         row = db.execute("""SELECT enabled, paused, channel_ids, interval_minutes,
             last_question_at, personality, language_priority, last_autonomous_at
             FROM companion_settings WHERE guild_id=?""", (str(guild_id),)).fetchone()
@@ -91,7 +101,7 @@ def update_settings(guild_id: int, **changes: Any) -> dict[str, Any]:
     settings["language_priority"] = [x for x in settings["language_priority"] if x in {"Roman Urdu", "Urdu", "English", "Hindi"}]
     if not settings["language_priority"]:
         settings["language_priority"] = list(DEFAULT_SETTINGS["language_priority"])
-    with _connect() as db:
+    with _connection() as db:
         db.execute("""INSERT INTO companion_settings
             (guild_id, enabled, paused, channel_ids, interval_minutes, last_question_at,
              personality, language_priority, last_autonomous_at)
