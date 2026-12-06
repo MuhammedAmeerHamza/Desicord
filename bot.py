@@ -164,7 +164,7 @@ async def level_settings(interaction: discord.Interaction, enabled: bool) -> Non
 
 @bot.listen("on_message")
 async def leveling_message_listener(message: discord.Message) -> None:
-    if message.guild is None or message.author.bot:
+    if message.guild is None or message.author.bot or message.webhook_id is not None:
         return
     if not is_enabled(message.guild.id):
         return
