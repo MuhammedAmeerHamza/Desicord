@@ -3,7 +3,7 @@
 <div align="center">
 
   <h2>A little desi masti for your Discord server.</h2>
-  <p>Pakistani jokes • Chai humour • Friendly roasts • Memes • Trivia</p>
+  <p>Pakistani jokes • Chai humour • Friendly roasts • Memes • Trivia • Member leveling</p>
 
 </div>
 
@@ -11,7 +11,7 @@
 
 ## About
 
-**Desicord** is a Pakistani-flavoured Discord entertainment bot built to bring desi humour and casual entertainment to your community. It includes Roman Urdu-style jokes, chai-themed replies, friendly roasts, a configurable meme feed, trivia and a number-guessing game.
+**Desicord** is a Pakistani-flavoured Discord entertainment bot built to bring desi humour and casual entertainment to your community. It includes Roman Urdu-style jokes, chai-themed replies, friendly roasts, a configurable meme feed, trivia, a number-guessing game and a lightweight server leveling system.
 
 ## Features
 
@@ -19,6 +19,8 @@
 - **Meme Center:** choose multiple meme categories, regions/cultures and preferred languages for each server.
 - **Nostalgia & Archive:** includes classic internet meme communities and throwback formats.
 - **Quick fun:** Pakistan/general-knowledge trivia and a number-guessing game.
+- **Leveling:** members earn 15–25 XP from eligible messages, with a 60-second per-member cooldown, persistent per-server XP, level-up announcements and a top-10 leaderboard.
+- **Server controls:** admins can enable or disable leveling with `/level-settings`.
 - **Server-specific preferences:** Meme Center selections are saved separately for each Discord server using SQLite.
 - **Slash commands:** commands are available through Discord's application-command interface.
 
@@ -36,6 +38,9 @@
 | `/answer` | Submits your answer to your active trivia question. An incorrect answer lets you try again. | Everyone |
 | `/guess_start` | Starts your own number-guessing game with a hidden number from 1 to 10. | Everyone |
 | `/guess` | Makes a guess in your active number game. Desicord tells you whether to guess higher or lower. | Everyone |
+| `/rank` | Shows your level, total XP and progress to the next level. An optional member can be selected. | Everyone |
+| `/leaderboard` | Shows the server's top 10 members by XP. | Everyone |
+| `/level-settings` | Enables or disables leveling for the server. | Members with **Manage Server** permission |
 
 ### Using Meme Center
 
@@ -119,6 +124,7 @@ Desicord syncs global slash commands on startup. Discord can take a little while
 Desicord/
 ├── bot.py
 ├── meme_center.py
+├── leveling.py
 ├── requirements.txt
 ├── .env.example
 └── README.md
@@ -128,7 +134,8 @@ Desicord/
 
 - Keep your Discord bot token private. If it is exposed, reset it in the Developer Portal immediately.
 - Do not commit `.env` or other secret files.
-- Meme Center stores server preferences locally in an SQLite database.
+- Meme Center preferences and leveling XP/settings are stored locally in the same SQLite database.
+- Leveling does not read or store message contents. XP cooldowns are held in memory and reset when the bot restarts.
 - Meme Center skips posts marked NSFW or spoiler by the source API, but external content and source availability can change.
 - Roasts are intended to stay light-hearted and should not be used to harass members.
 
@@ -137,6 +144,12 @@ Desicord/
 Desicord is under active development. Commands and features may change as the project grows. The bot's Top.gg review/listing status is separate from this repository and should not be assumed from the presence of this README.
 
 ## Changelog
+
+### Leveling update
+
+- Added persistent per-server XP and member levels.
+- Added `/rank`, `/leaderboard` and admin-only `/level-settings` commands.
+- Added a 60-second XP cooldown and level-up announcements.
 
 ### Meme Center update
 
