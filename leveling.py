@@ -88,7 +88,7 @@ def get_leaderboard(guild_id: int, limit: int = 10) -> list[tuple[int, int]]:
     return [(int(user_id), int(xp)) for user_id, xp in rows]
 
 
-def award_message_xp(guild_id: int, user_id: int) -> tuple[int, int] | None:
+def award_message_xp(guild_id: int, user_id: int) -> tuple[int, int, int] | None:
     """Award XP if the member's per-server cooldown has expired.
 
     Returns (new_total_xp, new_level), or None when on cooldown.
@@ -107,6 +107,7 @@ def award_message_xp(guild_id: int, user_id: int) -> tuple[int, int] | None:
             (str(guild_id), str(user_id)),
         ).fetchone()
         old_xp = int(row[0]) if row else 0
+        old_level = level_from_xp(old_xp)
         new_xp = old_xp + gained
         db.execute(
             """INSERT INTO member_levels (guild_id, user_id, xp) VALUES (?, ?, ?)
@@ -115,4 +116,4 @@ def award_message_xp(guild_id: int, user_id: int) -> tuple[int, int] | None:
         )
 
     _cooldowns[key] = now
-    return new_xp, level_from_xp(new_xp)
+    return new_xp, old_level, level_from_xp(new_xp)
