@@ -15,7 +15,8 @@ DB_PATH = Path(os.getenv("DESICORD_DB_PATH", "desicord.db"))
 XP_COOLDOWN_SECONDS = 60
 XP_MIN = 15
 XP_MAX = 25
-_cooldowns: dict[tuple[int, int], float] = {}\n_enabled_cache: dict[int, bool] = {}
+_cooldowns: dict[tuple[int, int], float] = {}
+_enabled_cache: dict[int, bool] = {}
 
 
 def _connect() -> sqlite3.Connection:
@@ -40,16 +41,21 @@ def _connect() -> sqlite3.Connection:
 
 
 def is_enabled(guild_id: int) -> bool:
+    if guild_id in _enabled_cache:
+        return _enabled_cache[guild_id]
     with _connect() as db:
         row = db.execute(
             "SELECT enabled FROM guild_level_settings WHERE guild_id = ?",
             (str(guild_id),),
         ).fetchone()
     # Leveling is enabled by default for each server.
-    enabled = row is None or bool(row[0])\n    _enabled_cache[guild_id] = enabled\n    return enabled
+    enabled = row is None or bool(row[0])
+    _enabled_cache[guild_id] = enabled
+    return enabled
 
 
 def set_enabled(guild_id: int, enabled: bool) -> None:
+    _enabled_cache[guild_id] = enabled
     with _connect() as db:
         db.execute(
             """INSERT INTO guild_level_settings (guild_id, enabled) VALUES (?, ?)
@@ -91,7 +97,7 @@ def get_leaderboard(guild_id: int, limit: int = 10) -> list[tuple[int, int]]:
 def award_message_xp(guild_id: int, user_id: int) -> tuple[int, int, int] | None:
     """Award XP if the member's per-server cooldown has expired.
 
-    Returns (new_total_xp, new_level), or None when on cooldown.
+    Returns (new_total_xp, previous_level, new_level), or None when on cooldown.
     Message text is never read or stored.
     """
     now = time.monotonic()
