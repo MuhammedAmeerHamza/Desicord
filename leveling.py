@@ -15,7 +15,7 @@ DB_PATH = Path(os.getenv("DESICORD_DB_PATH", "desicord.db"))
 XP_COOLDOWN_SECONDS = 60
 XP_MIN = 15
 XP_MAX = 25
-_cooldowns: dict[tuple[int, int], float] = {}
+_cooldowns: dict[tuple[int, int], float] = {}\n_enabled_cache: dict[int, bool] = {}
 
 
 def _connect() -> sqlite3.Connection:
@@ -46,7 +46,7 @@ def is_enabled(guild_id: int) -> bool:
             (str(guild_id),),
         ).fetchone()
     # Leveling is enabled by default for each server.
-    return row is None or bool(row[0])
+    enabled = row is None or bool(row[0])\n    _enabled_cache[guild_id] = enabled\n    return enabled
 
 
 def set_enabled(guild_id: int, enabled: bool) -> None:
