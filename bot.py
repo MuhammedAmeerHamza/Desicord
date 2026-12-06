@@ -168,11 +168,10 @@ async def leveling_message_listener(message: discord.Message) -> None:
         return
     if not is_enabled(message.guild.id):
         return
-    _, previous_level, _, _ = get_rank(message.guild.id, message.author.id)
     result = award_message_xp(message.guild.id, message.author.id)
     if result is None:
         return
-    _, new_level = result
+    _, previous_level, new_level = result
     if new_level > previous_level:
         try:
             await message.channel.send(
