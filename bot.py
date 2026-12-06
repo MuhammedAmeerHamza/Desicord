@@ -17,6 +17,7 @@ from discord.ext import commands
 from dotenv import load_dotenv
 
 from meme_center import MemeSettingsView, fetch_meme_embed, load_preferences
+from leveling import award_message_xp, get_leaderboard, get_rank, is_enabled, set_enabled
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(name)s | %(message)s")
@@ -95,9 +96,91 @@ async def help_command(interaction: discord.Interaction) -> None:
     embed.add_field(name="/answer <answer>", value="Answer your active trivia question.", inline=False)
     embed.add_field(name="/guess_start", value="Start a number guessing game (1–10).", inline=False)
     embed.add_field(name="/guess <number>", value="Make a guess.", inline=False)
+    embed.add_field(name="/rank [member]", value="View your or another member's level and XP.", inline=False)
+    embed.add_field(name="/leaderboard", value="See this server's top 10 members by XP.", inline=False)
+    embed.add_field(name="/level-settings <enabled>", value="Admins: enable or disable server leveling.", inline=False)
     embed.set_footer(text="Keep it friendly. Respect everyone in the server.")
     await interaction.response.send_message(embed=embed)
 
+
+
+@bot.tree.command(name="rank", description="View your or another member's level and XP.")
+@app_commands.guild_only()
+@app_commands.describe(member="The member whose rank you want to view.")
+async def rank(interaction: discord.Interaction, member: discord.Member | None = None) -> None:
+    target = member or interaction.user
+    total_xp, level, progress_xp, needed_xp = get_rank(interaction.guild_id, target.id)
+    filled = min(10, int((progress_xp / needed_xp) * 10)) if needed_xp else 10
+    progress_bar = "🟩" * filled + "⬛" * (10 - filled)
+    embed = discord.Embed(
+        title=f"{target.display_name}'s Rank",
+        color=discord.Color.green(),
+        description=f"**Level {level}**\n{progress_bar}\n**{progress_xp:,} / {needed_xp:,} XP** to the next level",
+    )
+    embed.add_field(name="Total XP", value=f"{total_xp:,}", inline=True)
+    embed.add_field(name="Current Level", value=str(level), inline=True)
+    embed.set_thumbnail(url=target.display_avatar.url)
+    await interaction.response.send_message(embed=embed)
+
+
+@bot.tree.command(name="leaderboard", description="Show this server's top 10 members by XP.")
+@app_commands.guild_only()
+async def leaderboard(interaction: discord.Interaction) -> None:
+    entries = get_leaderboard(interaction.guild_id, limit=10)
+    if not entries:
+        await interaction.response.send_message("No one has earned XP yet. Start chatting to claim the first spot! 💬")
+        return
+    lines = []
+    for position, (user_id, total_xp) in enumerate(entries, start=1):
+        level = int((total_xp / 100) ** 0.5)
+        medal = {1: "🥇", 2: "🥈", 3: "🥉"}.get(position, f"**{position}.**")
+        lines.append(f"{medal} <@{user_id}> — Level **{level}** · {total_xp:,} XP")
+    embed = discord.Embed(
+        title="🏆 Desicord Server Leaderboard",
+        description="\n".join(lines),
+        color=discord.Color.gold(),
+    )
+    await interaction.response.send_message(embed=embed)
+
+
+@bot.tree.command(name="level-settings", description="Enable or disable leveling for this server.")
+@app_commands.guild_only()
+@app_commands.default_permissions(manage_guild=True)
+@app_commands.describe(enabled="Turn the leveling system on or off.")
+async def level_settings(interaction: discord.Interaction, enabled: bool) -> None:
+    if not interaction.user.guild_permissions.manage_guild:
+        await interaction.response.send_message(
+            "Only members with Manage Server permission can change leveling settings.",
+            ephemeral=True,
+        )
+        return
+    set_enabled(interaction.guild_id, enabled)
+    state = "enabled" if enabled else "disabled"
+    await interaction.response.send_message(
+        f"Desicord leveling is now **{state}** for this server.",
+        ephemeral=True,
+    )
+
+
+@bot.listen("on_message")
+async def leveling_message_listener(message: discord.Message) -> None:
+    if message.guild is None or message.author.bot:
+        return
+    if not is_enabled(message.guild.id):
+        return
+    _, previous_level, _, _ = get_rank(message.guild.id, message.author.id)
+    result = award_message_xp(message.guild.id, message.author.id)
+    if result is None:
+        return
+    _, new_level = result
+    if new_level > previous_level:
+        try:
+            await message.channel.send(
+                f"{message.author.mention} reached **Level {new_level}**! "
+                "Keep chatting and earning XP. 🇵🇰"
+            )
+        except (discord.Forbidden, discord.HTTPException):
+            log.info("Could not send a level-up message in channel %s.", message.channel.id)
 
 @bot.tree.command(name="joke", description="Get a Pakistani-style desi joke.")
 async def joke(interaction: discord.Interaction) -> None:
