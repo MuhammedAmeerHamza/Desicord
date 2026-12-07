@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Privacy Policy explaining what information Desicord stores and how it is used.">
+  <title>Privacy Policy — Desicord</title>
+  <style>
+    :root{color-scheme:light dark;--bg:#101713;--panel:#19231d;--text:#edf5ef;--muted:#c0cec4;--accent:#62d995}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 system-ui,-apple-system,Segoe UI,sans-serif}
+    main{max-width:820px;margin:5vh auto;padding:26px}a{color:var(--accent)}h1{line-height:1.15}h2{margin-top:30px}p,li{color:var(--muted)}.meta{color:var(--muted);font-size:.92rem}.card{background:var(--panel);border:1px solid #34453a;border-radius:16px;padding:22px}
+  </style>
+</head>
+<body><main>
+  <p><a href="index.html">← Desicord home</a></p>
+  <h1>Privacy Policy</h1><p class="meta">Effective date: December 8, 2026</p>
+  <section class="card">
+    <p>This Privacy Policy explains what information Desicord processes when it is used in Discord servers. It reflects the bot's current implementation and may be updated when features change.</p>
+    <h2>1. Information stored</h2>
+    <p>Desicord currently stores the following information in its SQLite database:</p>
+    <ul>
+      <li><strong>Discord server IDs:</strong> used to keep settings separate for each server.</li>
+      <li><strong>Discord user IDs:</strong> stored with a server ID and total XP so the bot can provide ranks and leaderboards.</li>
+      <li><strong>Leveling settings:</strong> whether leveling is enabled or disabled for a server.</li>
+      <li><strong>Meme preferences:</strong> selected meme categories, regions/cultures and preferred languages for a server.</li>
+    </ul>
+    <h2>2. Message content</h2>
+    <p>The leveling feature does not read, save or store the text of messages. It uses the server ID and author ID of an eligible message to award XP, subject to a per-member cooldown. Temporary cooldown timestamps are held in memory and reset when the bot restarts. Desicord does not intentionally build a message-history database.</p>
+    <h2>3. How information is used</h2>
+    <p>Stored information is used only to operate the bot's current features: calculate member XP and levels, display ranks and leaderboards, apply server leveling settings, and remember Meme Center preferences.</p>
+    <h2>4. Third-party services</h2>
+    <p>Desicord runs on Discord and uses Discord's platform to receive commands and send responses. The Meme Center requests public meme data from the Meme API, which may retrieve content from Reddit communities. Those services have their own privacy practices and may receive technical request information. Please review the <a href="https://discord.com/privacy">Discord Privacy Policy</a> and the relevant third-party service policies.</p>
+    <h2>5. Retention and deletion</h2>
+    <p>Database records remain while they are needed for the bot's features and until the database is deleted or the project implements a deletion process. The current bot does not provide a self-service command to delete an individual member's XP record or a server's saved preferences. For a data-related request, contact the project through the GitHub repository. We will review requests and explain what can be done with the data available to us.</p>
+    <h2>6. Security</h2>
+    <p>Reasonable care should be taken to protect the bot's database and credentials. No online service or storage system can be guaranteed completely secure. Never share your Discord bot token or include it in a public support request.</p>
+    <h2>7. Children's privacy</h2>
+    <p>Desicord is a general-purpose Discord entertainment bot and is not designed to collect personal information directly from children. Use of Discord is subject to Discord's minimum-age requirements and applicable local laws.</p>
+    <h2>8. Changes to this policy</h2>
+    <p>This policy may be revised when the bot's features or data practices change. The effective date at the top of this page indicates the latest revision.</p>
+    <h2>9. Contact and privacy requests</h2>
+    <p>For privacy questions or data-related requests, open an issue in the <a href="https://github.com/MuhammedAmeerHamza/Desicord/issues">Desicord GitHub repository</a>. Do not include sensitive personal information, passwords or bot tokens in a public issue. Ask for a private contact route if your request contains personal data.</p>
+  </section>
+  <p class="meta">Desicord is an independent project and is not affiliated with or endorsed by Discord Inc.</p>
+</main></body></html>
