@@ -166,6 +166,13 @@ Desicord is under active development. Commands and features may change as the pr
 - Added Pakistan/general-knowledge trivia with `/answer`.
 - Added a per-user number-guessing game with `/guess_start` and `/guess`.
 
+
+## Legal
+
+- [Terms of Service](https://muhammedameerhamza.github.io/Desicord/terms.html)
+- [Privacy Policy](https://muhammedameerhamza.github.io/Desicord/privacy.html)
+- [Desicord policy home](https://muhammedameerhamza.github.io/Desicord/)
+
 ## Contributing
 
 Suggestions, bug reports and feature ideas are welcome. Please open an issue with clear steps to reproduce a bug or a description of the improvement.
