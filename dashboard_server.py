@@ -15,6 +15,8 @@ from aiohttp import web
 
 log = logging.getLogger("desicord.dashboard")
 DISCORD_API = "https://discord.com/api/v10"
+# Public Discord Application ID used by the working Desicord bot invite.
+DESICORD_APPLICATION_ID = "1492496068766732431"
 DB_PATH = Path(os.getenv("DESICORD_DB_PATH", "desicord.db"))
 DASHBOARD_DIR = Path(__file__).resolve().parent / "dashboard"
 SESSION_COOKIE = "desicord_session"
@@ -36,6 +38,11 @@ def _db() -> sqlite3.Connection:
 
 def _oauth_config() -> tuple[str, str, str]:
     client_id = os.getenv("DISCORD_CLIENT_ID", "").strip()
+    # A placeholder or blank host variable was being sent literally to Discord.
+    # The Application ID is public, so safely fall back to the verified bot app ID.
+    if not client_id.isdigit():
+        log.warning("DISCORD_CLIENT_ID is blank or invalid; using the Desicord Application ID fallback.")
+        client_id = DESICORD_APPLICATION_ID
     client_secret = os.getenv("DISCORD_CLIENT_SECRET", "").strip()
     redirect_uri = os.getenv("DASHBOARD_REDIRECT_URI", "").strip()
     if not (client_id and client_secret and redirect_uri):
