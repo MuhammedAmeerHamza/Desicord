@@ -18,6 +18,7 @@ from dotenv import load_dotenv
 
 from meme_center import MemeSettingsView, fetch_meme_embed, load_preferences
 from leveling import award_message_xp, get_leaderboard, get_rank, is_enabled, set_enabled
+from dashboard_server import start_dashboard
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(name)s | %(message)s")
@@ -70,6 +71,12 @@ class Desicord(commands.Bot):
             log.info("Synced %s global application commands.", len(synced))
         except discord.HTTPException:
             log.exception("Could not sync application commands. Check bot permissions and connection.")
+        # Keep the dashboard API in the bot's existing event loop to minimise hosting use.
+        try:
+            self.dashboard_runner = await start_dashboard(self)
+        except Exception:
+            # A dashboard bind/configuration issue must never take the Discord bot offline.
+            log.exception("Dashboard server could not start; Discord bot will continue running.")
 
 
 intents = discord.Intents.default()

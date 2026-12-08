@@ -116,6 +116,21 @@ Never commit your real `.env` file or share your token.
 python bot.py
 ```
 
+## Live dashboard (OAuth2 foundation)
+
+The dashboard backend runs in the same `aiohttp` event loop as the existing Discord bot, so it does not require a second paid service. It serves the dashboard at `/dashboard` and exposes the initial login/server-discovery API.
+
+Add these hosting environment variables in FadeHost (never commit their values):
+
+- `DISCORD_CLIENT_ID`: your Discord application's Application ID.
+- `DISCORD_CLIENT_SECRET`: the OAuth2 client secret for that same application.
+- `DASHBOARD_REDIRECT_URI`: the exact HTTPS callback URL, for example `https://desicord.fadehost.app/auth/callback`.
+- `PORT`: normally supplied by the hosting platform; the server defaults to `8080` if absent.
+
+In Discord Developer Portal → OAuth2, add the exact same callback URL to **Redirects**. The dashboard requests only `identify` and `guilds`. It lists servers where the signed-in user has Administrator or Manage Server permission and the Desicord bot is already present. OAuth sessions are stored server-side in SQLite; access tokens are not sent to dashboard JavaScript.
+
+The dashboard is served from the FadeHost backend origin at `https://desicord.fadehost.app/dashboard`. GitHub Pages remains a static project/policy site and cannot run the OAuth backend. The initial integration provides login and live server discovery; feature controls shown elsewhere in the dashboard remain planned until their APIs and bot handlers are implemented and tested.
+
 Desicord syncs global slash commands on startup. Discord can take a little while to display newly synced global commands.
 
 ## Project structure
