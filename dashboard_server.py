@@ -212,6 +212,7 @@ def create_dashboard_app(bot) -> web.Application:
     app["bot"] = bot
     app.router.add_get("/", lambda request: web.HTTPFound("/dashboard"))
     app.router.add_get("/dashboard", dashboard_home)
+    app.router.add_get("/dashboard/auth.js", lambda request: web.FileResponse(DASHBOARD_DIR / "auth.js"))
     app.router.add_get("/api/health", health)
     app.router.add_get("/login", login)
     app.router.add_get("/auth/callback", oauth_callback)
