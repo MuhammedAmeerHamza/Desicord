@@ -72,7 +72,11 @@ class Desicord(commands.Bot):
         except discord.HTTPException:
             log.exception("Could not sync application commands. Check bot permissions and connection.")
         # Keep the dashboard API in the bot's existing event loop to minimise hosting use.
-        self.dashboard_runner = await start_dashboard(self)
+        try:
+            self.dashboard_runner = await start_dashboard(self)
+        except Exception:
+            # A dashboard bind/configuration issue must never take the Discord bot offline.
+            log.exception("Dashboard server could not start; Discord bot will continue running.")
 
 
 intents = discord.Intents.default()
