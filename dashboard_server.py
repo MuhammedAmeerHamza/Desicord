@@ -80,7 +80,6 @@ async def login(request: web.Request) -> web.StreamResponse:
         "response_type": "code",
         "scope": "identify guilds",
         "state": state,
-        "prompt": "consent",
     }))
     _secure_cookie(response, STATE_COOKIE, state, max_age=600)
     raise response
@@ -103,8 +102,15 @@ async def oauth_callback(request: web.Request) -> web.StreamResponse:
                   "redirect_uri": redirect_uri},
         )
         if status != 200 or not isinstance(token_data, dict) or not token_data.get("access_token"):
-            log.warning("Discord OAuth token exchange failed with status %s", status)
-            raise web.HTTPBadGateway(text="Discord login could not be completed. Please try again.")
+            # Keep the Discord response details in the host logs (never expose secrets/tokens
+            # to the browser) so malformed OAuth configuration can be diagnosed precisely.
+            error_code = token_data.get("error") if isinstance(token_data, dict) else None
+            error_description = token_data.get("error_description") if isinstance(token_data, dict) else None
+            log.error("Discord OAuth token exchange failed: status=%s error=%r description=%r",
+                      status, error_code, error_description)
+            raise web.HTTPBadGateway(
+                text="Discord login could not be completed. Check the FadeHost logs for the OAuth error."
+            )
         access_token = str(token_data["access_token"])
         refresh_token = str(token_data.get("refresh_token", ""))
         expires_at = int(time.time()) + int(token_data.get("expires_in", 604800))
