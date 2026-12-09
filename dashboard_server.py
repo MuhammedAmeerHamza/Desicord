@@ -210,6 +210,53 @@ async def guilds(request: web.Request) -> web.Response:
     return web.json_response({"guilds": manageable})
 
 
+async def guild_overview(request: web.Request) -> web.Response:
+    """Return live, privacy-checked statistics for one server."""
+    session_data = _get_session(request)
+    if not session_data:
+        return web.json_response({"error": "login_required"}, status=401)
+
+    guild_id = request.match_info.get("guild_id", "")
+    if not guild_id.isdigit():
+        return web.json_response({"error": "invalid_server_id"}, status=400)
+
+    bot_guild = request.app["bot"].get_guild(int(guild_id))
+    if bot_guild is None:
+        return web.json_response({"error": "bot_not_in_server"}, status=404)
+
+    timeout = aiohttp.ClientTimeout(total=15)
+    async with aiohttp.ClientSession(timeout=timeout) as http:
+        token = await _valid_access_token(session_data, http)
+        if not token:
+            return web.json_response({"error": "session_expired"}, status=401)
+        status, user_guilds = await _discord_json(
+            http, f"{DISCORD_API}/users/@me/guilds", token=token
+        )
+
+    if status != 200 or not isinstance(user_guilds, list):
+        return web.json_response({"error": "discord_guild_lookup_failed"}, status=502)
+
+    # Re-check the logged-in user's permissions for this exact guild on every request.
+    authorized = False
+    for item in user_guilds:
+        if str(item.get("id", "")) != guild_id:
+            continue
+        permissions = int(item.get("permissions", "0"))
+        authorized = bool(permissions & 0x8 or permissions & 0x20)
+        break
+    if not authorized:
+        return web.json_response({"error": "server_access_denied"}, status=403)
+
+    return web.json_response({
+        "guild_id": guild_id,
+        "bot_connected": True,
+        "member_count": bot_guild.member_count,
+        "role_count": len(bot_guild.roles),
+        "text_channel_count": len(bot_guild.text_channels),
+        "leveling_available": True,
+    })
+
+
 async def logout(request: web.Request) -> web.StreamResponse:
     session_id = request.cookies.get(SESSION_COOKIE)
     if session_id:
@@ -231,6 +278,7 @@ def create_dashboard_app(bot) -> web.Application:
     app.router.add_get("/auth/callback", oauth_callback)
     app.router.add_get("/api/me", me)
     app.router.add_get("/api/guilds", guilds)
+    app.router.add_get("/api/guilds/{guild_id}/overview", guild_overview)
     app.router.add_post("/logout", logout)
     return app
 
