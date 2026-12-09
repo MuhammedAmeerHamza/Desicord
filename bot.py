@@ -19,6 +19,7 @@ from dotenv import load_dotenv
 from meme_center import MemeSettingsView, fetch_meme_embed, load_preferences
 from leveling import award_message_xp, get_leaderboard, get_rank, is_enabled, set_enabled
 from dashboard_server import start_dashboard
+from dashboard_features import setup as setup_dashboard_features
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(name)s | %(message)s")
@@ -66,6 +67,7 @@ active_guesses: dict[tuple[int, int], int] = {}
 
 class Desicord(commands.Bot):
     async def setup_hook(self) -> None:
+        await setup_dashboard_features(self)
         try:
             synced = await self.tree.sync()
             log.info("Synced %s global application commands.", len(synced))
@@ -80,6 +82,10 @@ class Desicord(commands.Bot):
 
 
 intents = discord.Intents.default()
+# Required for join/leave automation and message-based AutoMod.
+# Enable Server Members Intent and Message Content Intent in the Developer Portal.
+intents.members = True
+intents.message_content = True
 bot = Desicord(command_prefix="!", intents=intents)
 
 
