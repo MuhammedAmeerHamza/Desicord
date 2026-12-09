@@ -19,6 +19,7 @@ from dotenv import load_dotenv
 from meme_center import MemeSettingsView, fetch_meme_embed, load_preferences
 from leveling import award_message_xp, get_leaderboard, get_rank, is_enabled, set_enabled
 from dashboard_server import start_dashboard
+from dashboard_features import setup as setup_dashboard_features, get_settings
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(name)s | %(message)s")
@@ -66,6 +67,7 @@ active_guesses: dict[tuple[int, int], int] = {}
 
 class Desicord(commands.Bot):
     async def setup_hook(self) -> None:
+        await setup_dashboard_features(self)
         try:
             synced = await self.tree.sync()
             log.info("Synced %s global application commands.", len(synced))
@@ -80,6 +82,10 @@ class Desicord(commands.Bot):
 
 
 intents = discord.Intents.default()
+# Required for join/leave automation and message-based AutoMod.
+# Enable Server Members Intent and Message Content Intent in the Developer Portal.
+intents.members = True
+intents.message_content = True
 bot = Desicord(command_prefix="!", intents=intents)
 
 
@@ -180,13 +186,21 @@ async def leveling_message_listener(message: discord.Message) -> None:
         return
     _, previous_level, new_level = result
     if new_level > previous_level:
+        settings = get_settings(message.guild.id)["leveling"]
+        target = message.channel
+        channel_id = settings.get("level_up_channel_id")
+        if channel_id:
+            configured = message.guild.get_channel(int(channel_id))
+            if isinstance(configured, discord.TextChannel):
+                target = configured
+        template = settings.get("level_up_message", "{user} reached level {level}! 🇵🇰")
+        text = (template[:1800].replace("{user}", message.author.mention)
+                .replace("{level}", str(new_level))
+                .replace("{server}", discord.utils.escape_markdown(message.guild.name)))
         try:
-            await message.channel.send(
-                f"{message.author.mention} reached **Level {new_level}**! "
-                "Keep chatting and earning XP. 🇵🇰"
-            )
+            await target.send(text)
         except (discord.Forbidden, discord.HTTPException):
-            log.info("Could not send a level-up message in channel %s.", message.channel.id)
+            log.info("Could not send a level-up message in channel %s.", target.id)
 
 @bot.tree.command(name="joke", description="Get a Pakistani-style desi joke.")
 async def joke(interaction: discord.Interaction) -> None:

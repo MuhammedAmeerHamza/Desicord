@@ -30,6 +30,7 @@
     <div class="navtitle">Configuration</div>
     <a class="nav" data-page="roles"><span class="ico">◈</span> Pakistani Role Library</a>
     <a class="nav" data-page="settings"><span class="ico">⚙</span> Server Settings</a>
+    <a class="nav" data-page="live-config"><span class="ico">✓</span> Working Controls</a>
   </div>
   <div class="sidefoot">DESICORD • PAKISTAN 🇵🇰<br>Dashboard · Live server overview</div>
 </aside>
@@ -45,7 +46,7 @@
     </div>
     <div class="sectionhead"><div><h2>Community modules</h2><p>Some controls are still under development. Only features marked as available are currently connected.</p></div></div>
     <div class="featuregrid">
-      <div class="card feature"><div class="featureicon">⬡</div><div><h3>Basic moderation</h3><p>Warnings, timeouts, anti-spam and moderation logs.</p></div><input class="toggle" type="checkbox" aria-label="Toggle moderation"></div>
+      <div class="card feature"><div class="featureicon">⬡</div><div><h3>Basic moderation</h3><p>Warnings, timeouts, anti-spam and moderation logs.</p></div><input class="toggle" type="checkbox" disabled aria-label="Toggle moderation"></div>
       <div class="card feature"><div class="featureicon">✦</div><div><h3>Welcome & rules</h3><p>Welcome messages, rules links and optional verification.</p></div><input class="toggle" type="checkbox" aria-label="Toggle welcome"></div>
       <div class="card feature"><div class="featureicon">♙</div><div><h3>Auto roles</h3><p>Assign a chosen newcomer role when members join.</p></div><input class="toggle" type="checkbox" aria-label="Toggle auto roles"></div>
       <div class="card feature"><div class="featureicon">⌁</div><div><h3>Level rewards</h3><p>Keep XP and add custom level-based role rewards.</p></div><input class="toggle" type="checkbox" aria-label="Toggle level rewards"></div>
@@ -53,18 +54,61 @@
     <div class="notice">Live server statistics are connected. Moderation, welcome, auto-role and notification settings are not yet connected to the bot; their controls must not be treated as active.</div>
   </section>
   <section class="page" id="moderation"><div class="sectionhead"><div><h2>Moderation</h2><p>Start with lightweight tools and clear administrator control.</p></div><span class="tag">Planned module</span></div><div class="card"><div class="rowline"><div class="desc"><b>Enable basic moderation</b><small>Turn the moderation module on for this server.</small></div><input class="toggle" type="checkbox"></div><div class="rowline"><div class="desc"><b>Anti-spam detection</b><small>Detect repeated messages and message bursts.</small></div><input class="toggle" type="checkbox"></div><div class="rowline"><div class="desc"><b>Invite-link filter</b><small>Optionally block Discord invite links.</small></div><input class="toggle" type="checkbox"></div><div class="rowline"><div class="desc"><b>Moderation log channel</b><small>Choose where moderation actions are recorded.</small></div><span class="tag">Channel selector planned</span></div><div class="notice">Moderation actions must check Discord permissions and hierarchy before they are executed.</div></div></section>
-  <section class="page" id="welcome"><div class="sectionhead"><div><h2>Welcome & Rules</h2><p>Give new members a clear, friendly first step.</p></div><span class="tag">Planned module</span></div><div class="card"><div class="rowline"><div class="desc"><b>Send a welcome message</b><small>Post when a new member joins.</small></div><input class="toggle" type="checkbox" checked></div><div class="field"><label>Welcome channel</label><select><option>Select a Discord channel after login</option></select></div><div class="field"><label>Welcome message</label><input value="Welcome {user} to {server}! Please read our rules. 🇵🇰"></div><div class="field"><label>Rules channel</label><select><option>Select your rules channel after login</option></select></div><div class="rowline"><div class="desc"><b>Require rules acceptance</b><small>Use a Discord button to acknowledge the rules.</small></div><input class="toggle" type="checkbox"></div></div></section>
+  <section class="page" id="welcome"><div class="sectionhead"><div><h2>Welcome & Rules</h2><p>Give new members a clear, friendly first step.</p></div><span class="tag">Planned module</span></div><div class="card"><div class="rowline"><div class="desc"><b>Send a welcome message</b><small>Post when a new member joins.</small></div><input class="toggle" type="checkbox" checked disabled></div><div class="field"><label>Welcome channel</label><select><option>Select a Discord channel after login</option></select></div><div class="field"><label>Welcome message</label><input value="Welcome {user} to {server}! Please read our rules. 🇵🇰"></div><div class="field"><label>Rules channel</label><select><option>Select your rules channel after login</option></select></div><div class="rowline"><div class="desc"><b>Require rules acceptance</b><small>Use a Discord button to acknowledge the rules.</small></div><input class="toggle" type="checkbox"></div></div></section>
   <section class="page" id="autoroles"><div class="sectionhead"><div><h2>Auto Roles</h2><p>Assign a newcomer role automatically when a member joins.</p></div><span class="tag">Planned module</span></div><div class="card"><div class="rowline"><div class="desc"><b>Enable join role</b><small>Automatically assign one selected role.</small></div><input class="toggle" type="checkbox"></div><div class="field"><label>Role to assign</label><select><option>Connect Discord to load server roles</option></select></div><div class="notice">Desicord will need Manage Roles permission, and its highest role must be above the role it assigns.</div></div></section>
   <section class="page" id="leveling"><div class="sectionhead"><div><h2>Leveling & Role Rewards</h2><p>Extend the existing SQLite XP system without replacing it.</p></div><span class="tag">Existing leveling</span></div><div class="card"><div class="rowline"><div class="desc"><b>Leveling system</b><small>15–25 XP per eligible message · 60-second cooldown.</small></div><span class="tag">In bot now</span></div><div class="rowline"><div class="desc"><b>Maximum level</b><small>No configured cap in the current level calculation.</small></div><span class="tag">Uncapped</span></div><div class="rowline"><div class="desc"><b>Level role rewards</b><small>Assign custom server roles at chosen levels.</small></div><span class="tag">Planned</span></div><div class="notice">Role rewards are a future feature. The existing XP and rank commands remain separate until integration is implemented and tested.</div></div></section>
   <section class="page" id="notifications"><div class="sectionhead"><div><h2>Creator Notifications</h2><p>Keep your community updated when you publish or go live.</p></div><span class="tag">Planned module</span></div><div class="card"><div class="rowline"><div class="desc"><b>YouTube uploads</b><small>New video announcements through a supported feed/API.</small></div><input class="toggle" type="checkbox"></div><div class="rowline"><div class="desc"><b>Twitch live alerts</b><small>Notify the selected channel when a stream starts.</small></div><input class="toggle" type="checkbox"></div><div class="rowline"><div class="desc"><b>TikTok updates</b><small>Integration depends on supported official access.</small></div><input class="toggle" type="checkbox"></div><div class="field"><label>Announcement channel</label><select><option>Connect Discord to load channels</option></select></div></div></section>
   <section class="page" id="schedule"><div class="sectionhead"><div><h2>Scheduled Messages</h2><p>Plan recurring reminders and community announcements.</p></div><span class="tag">Planned module</span></div><div class="card"><div class="empty">No scheduled messages in this preview.<br><br><button class="btn" type="button" onclick="alert('Scheduling will be connected after the backend is built.')">＋ Create scheduled message</button></div></div></section>
   <section class="page" id="roles"><div class="sectionhead"><div><h2>Pakistani Role Library</h2><p>Optional, playful community roles inspired by local internet culture.</p></div><span class="tag">Concept collection</span></div><div class="card" id="rolelist"></div><div class="notice">These are optional role-name ideas, not assumptions about a member's language, region or identity. Server admins choose which roles to create.</div></section>
   <section class="page" id="settings"><div class="sectionhead"><div><h2>Server Settings</h2><p>Permissions, appearance and module preferences.</p></div><span class="tag">Planned module</span></div><div class="card"><div class="rowline"><div class="desc"><b>Dashboard access</b><small>Discord OAuth2 login and server permission checks.</small></div><span class="tag">Not connected</span></div><div class="rowline"><div class="desc"><b>Bot permissions</b><small>Check required permissions before enabling each feature.</small></div><span class="tag">Planned</span></div><div class="rowline"><div class="desc"><b>Database</b><small>Server settings will be stored per guild.</small></div><span class="tag">Backend required</span></div></div></section>
+  <section class="page" id="live-config">
+    <div class="sectionhead"><div><h2>Working Server Controls</h2><p>These settings are saved to this Discord server and applied by the bot.</p></div><span class="tag">Connected backend</span></div>
+    <div class="notice" id="config-status">Loading saved settings…</div>
+    <div class="card">
+      <h3>Welcome message</h3>
+      <div class="rowline"><div class="desc"><b>Enable welcome messages</b><small>Send a message when a member joins.</small></div><input id="welcome-enabled" class="toggle" type="checkbox"></div>
+      <div class="field"><label>Welcome channel</label><select id="welcome-channel"></select></div>
+      <div class="field"><label>Welcome message</label><input id="welcome-message" maxlength="1800"></div>
+      <hr>
+      <h3>Goodbye message</h3>
+      <div class="rowline"><div class="desc"><b>Enable goodbye messages</b><small>Send a message when a member leaves.</small></div><input id="goodbye-enabled" class="toggle" type="checkbox"></div>
+      <div class="field"><label>Goodbye channel</label><select id="goodbye-channel"></select></div>
+      <div class="field"><label>Goodbye message</label><input id="goodbye-message" maxlength="1800"></div>
+    </div>
+    <div class="card">
+      <h3>Automatic join role</h3>
+      <div class="rowline"><div class="desc"><b>Enable auto role</b><small>Assign a selected role to each new member.</small></div><input id="autorole-enabled" class="toggle" type="checkbox"></div>
+      <div class="field"><label>Role to assign</label><select id="autorole-role"></select></div>
+    </div>
+    <div class="card">
+      <h3>Auto Moderation</h3>
+      <div class="rowline"><div class="desc"><b>Enable Auto Moderation</b><small>Repeated message bursts and selected filters.</small></div><input id="automod-enabled" class="toggle" type="checkbox"></div>
+      <div class="rowline"><div class="desc"><b>Block Discord invite links</b><small>Delete invites posted by regular members.</small></div><input id="automod-invites" class="toggle" type="checkbox"></div>
+      <div class="field"><label>Blocked words (comma separated)</label><input id="automod-words" placeholder="word1, word2"></div>
+      <div class="field"><label>Spam message threshold (3–15)</label><input id="automod-limit" type="number" min="3" max="15"></div>
+      <div class="field"><label>Spam time window in seconds (3–60)</label><input id="automod-window" type="number" min="3" max="60"></div>
+      <div class="field"><label>Timeout minutes (1–1440)</label><input id="automod-timeout" type="number" min="1" max="1440"></div>
+    </div>
+    <div class="card">
+      <h3>Server logs</h3>
+      <div class="rowline"><div class="desc"><b>Enable event logging</b><small>Send supported events to your selected channel.</small></div><input id="logging-enabled" class="toggle" type="checkbox"></div>
+      <div class="field"><label>Log channel</label><select id="logging-channel"></select></div>
+      <div class="rowline"><div class="desc"><b>Member join/leave events</b></div><input id="logging-members" class="toggle" type="checkbox"></div>
+      <div class="rowline"><div class="desc"><b>Message delete/edit events</b><small>Message content is not stored.</small></div><input id="logging-messages" class="toggle" type="checkbox"></div>
+    </div>
+    <div class="card">
+      <h3>Level-up announcements</h3>
+      <div class="field"><label>Announcement channel (optional)</label><select id="level-channel"></select></div>
+      <div class="field"><label>Message template</label><input id="level-message" maxlength="1800"></div>
+      <p class="sub">The existing XP, /rank and /leaderboard system remains intact. These fields will be applied to its announcement handler in the next integration step.</p>
+    </div>
+    <button class="btn primary" id="save-server-config" type="button">Save server settings</button>
+  </section>
   <footer>Desicord Dashboard · Discord account and manageable server list are loaded securely from the live backend.</footer>
 </main>
 </div>
 <script>
-const labels={overview:"Overview",moderation:"Moderation",welcome:"Welcome & Rules",autoroles:"Auto Roles",leveling:"Leveling & Rewards",notifications:"Notifications",schedule:"Scheduled Messages",roles:"Pakistani Role Library",settings:"Server Settings"};
+const labels={overview:"Overview",moderation:"Moderation",welcome:"Welcome & Rules",autoroles:"Auto Roles",leveling:"Leveling & Rewards",notifications:"Notifications",schedule:"Scheduled Messages",roles:"Pakistani Role Library",settings:"Server Settings","live-config":"Working Controls"};
 function showPage(id){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("active",n.dataset.page===id));document.getElementById("crumb").textContent=labels[id]||"Overview";window.scrollTo({top:0,behavior:"smooth"});}
 document.querySelectorAll(".nav").forEach(n=>n.addEventListener("click",()=>showPage(n.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.go)));
@@ -72,4 +116,5 @@ const roles=[["Scene On Hai","#38df79"],["Chatter Bhai","#48c5e8"],["Group Ka Ad
 document.getElementById("rolelist").innerHTML=roles.map(([name,color])=>'<div class="rowline"><span style="width:11px;height:11px;border-radius:50%;background:'+color+';box-shadow:0 0 10px '+color+'66"></span><div class="desc"><b>'+name+'</b><small>Optional community role · Custom colour</small></div><span class="tag">Idea</span></div>').join("");
 </script>
 <script src="/dashboard/auth.js"></script>
+<script src="/dashboard/config.js"></script>
 </body></html>
