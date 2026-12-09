@@ -13,6 +13,8 @@ from urllib.parse import urlencode
 import aiohttp
 from aiohttp import web
 
+from dashboard_features import get_settings, save_settings, list_cases
+
 log = logging.getLogger("desicord.dashboard")
 DISCORD_API = "https://discord.com/api/v10"
 # Public Discord Application ID used by the working Desicord bot invite.
@@ -257,6 +259,143 @@ async def guild_overview(request: web.Request) -> web.Response:
     })
 
 
+async def _authorized_guild_request(request: web.Request):
+    """Return (session, guild) after fresh Discord authorization for this guild."""
+    session_data = _get_session(request)
+    if not session_data:
+        return None, None, web.json_response({"error": "login_required"}, status=401)
+    guild_id = request.match_info.get("guild_id", "")
+    if not guild_id.isdigit():
+        return None, None, web.json_response({"error": "invalid_server_id"}, status=400)
+    guild = request.app["bot"].get_guild(int(guild_id))
+    if guild is None:
+        return None, None, web.json_response({"error": "bot_not_in_server"}, status=404)
+    timeout = aiohttp.ClientTimeout(total=15)
+    async with aiohttp.ClientSession(timeout=timeout) as http:
+        token = await _valid_access_token(session_data, http)
+        if not token:
+            return None, None, web.json_response({"error": "session_expired"}, status=401)
+        status, user_guilds = await _discord_json(http, f"{DISCORD_API}/users/@me/guilds", token=token)
+    if status != 200 or not isinstance(user_guilds, list):
+        return None, None, web.json_response({"error": "discord_guild_lookup_failed"}, status=502)
+    allowed = False
+    for item in user_guilds:
+        if str(item.get("id", "")) == guild_id:
+            permissions = int(item.get("permissions", "0"))
+            allowed = bool(permissions & 0x8 or permissions & 0x20)
+            break
+    if not allowed:
+        return None, None, web.json_response({"error": "server_access_denied"}, status=403)
+    return session_data, guild, None
+
+
+async def guild_config(request: web.Request) -> web.Response:
+    session_data, guild, error = await _authorized_guild_request(request)
+    if error:
+        return error
+    settings = get_settings(guild.id)
+    channels = [{"id": str(c.id), "name": c.name, "type": "text"}
+                for c in guild.text_channels if c.permissions_for(guild.me).send_messages]
+    roles = [{"id": str(r.id), "name": r.name, "managed": r.managed}
+             for r in guild.roles if not r.is_default() and not r.managed and r < guild.me.top_role]
+    return web.json_response({
+        "guild_id": str(guild.id), "guild_name": guild.name, "settings": settings,
+        "channels": channels, "roles": roles,
+        "capabilities": {"welcome": True, "goodbye": True, "autorole": True,
+                         "automod": True, "logging": True, "moderation_commands": True,
+                         "leveling_core": True, "social_notifications": False,
+                         "scheduled_messages": False, "reaction_roles": False},
+    })
+
+
+async def update_guild_config(request: web.Request) -> web.Response:
+    session_data, guild, error = await _authorized_guild_request(request)
+    if error:
+        return error
+    try:
+        payload = await request.json()
+    except (json.JSONDecodeError, ValueError):
+        return web.json_response({"error": "invalid_json"}, status=400)
+    if not isinstance(payload, dict):
+        return web.json_response({"error": "invalid_payload"}, status=400)
+    settings = get_settings(guild.id)
+    allowed = {
+        "welcome": {"enabled", "channel_id", "message"},
+        "goodbye": {"enabled", "channel_id", "message"},
+        "autorole": {"enabled", "role_id"},
+        "automod": {"enabled", "invite_filter", "blocked_words", "spam_limit",
+                    "spam_window", "timeout_minutes", "ignored_channel_ids"},
+        "logging": {"enabled", "channel_id", "member_events", "message_events", "moderation_events"},
+        "leveling": {"level_up_channel_id", "level_up_message"},
+    }
+    if set(payload) - set(allowed):
+        return web.json_response({"error": "unknown_settings_section"}, status=400)
+    text_channel_fields = {
+        ("welcome", "channel_id"), ("goodbye", "channel_id"),
+        ("logging", "channel_id"), ("leveling", "level_up_channel_id"),
+    }
+    for section, values in payload.items():
+        if not isinstance(values, dict) or set(values) - allowed[section]:
+            return web.json_response({"error": f"invalid_{section}_settings"}, status=400)
+        for key, value in values.items():
+            if key == "enabled" or key in {"invite_filter", "member_events", "message_events", "moderation_events"}:
+                if not isinstance(value, bool):
+                    return web.json_response({"error": f"{section}.{key}_must_be_boolean"}, status=400)
+            elif (section, key) in text_channel_fields:
+                if value in ("", None):
+                    settings[section][key] = ""
+                    continue
+                channel = guild.get_channel(int(value)) if str(value).isdigit() else None
+                if not isinstance(channel, discord.TextChannel):
+                    return web.json_response({"error": f"invalid_channel_for_{section}"}, status=400)
+                settings[section][key] = str(channel.id)
+                continue
+            elif section == "autorole" and key == "role_id":
+                if value in ("", None):
+                    settings[section][key] = ""
+                    continue
+                role = guild.get_role(int(value)) if str(value).isdigit() else None
+                if role is None or role.managed or role.is_default() or role >= guild.me.top_role:
+                    return web.json_response({"error": "invalid_or_unassignable_role"}, status=400)
+                settings[section][key] = str(role.id)
+                continue
+            elif section == "automod" and key == "blocked_words":
+                if not isinstance(value, list) or len(value) > 25 or any(
+                    not isinstance(x, str) or not x.strip() or len(x) > 50 for x in value
+                ):
+                    return web.json_response({"error": "blocked_words_must_be_up_to_25_short_strings"}, status=400)
+                settings[section][key] = list(dict.fromkeys(x.strip() for x in value))
+                continue
+            elif section == "automod" and key == "ignored_channel_ids":
+                if not isinstance(value, list) or len(value) > 30:
+                    return web.json_response({"error": "invalid_ignored_channels"}, status=400)
+                ids = []
+                for raw in value:
+                    channel = guild.get_channel(int(raw)) if str(raw).isdigit() else None
+                    if not isinstance(channel, discord.TextChannel):
+                        return web.json_response({"error": "invalid_ignored_channel"}, status=400)
+                    ids.append(str(channel.id))
+                settings[section][key] = ids
+                continue
+            elif section == "automod" and key in {"spam_limit", "spam_window", "timeout_minutes"}:
+                bounds = {"spam_limit": (3, 15), "spam_window": (3, 60), "timeout_minutes": (1, 1440)}
+                if not isinstance(value, int) or isinstance(value, bool) or not bounds[key][0] <= value <= bounds[key][1]:
+                    return web.json_response({"error": f"{key}_out_of_range"}, status=400)
+            elif key in {"message", "level_up_message"}:
+                if not isinstance(value, str) or len(value) > 1800:
+                    return web.json_response({"error": f"{section}.{key}_must_be_text_under_1800_chars"}, status=400)
+            settings[section][key] = value
+    save_settings(guild.id, settings, int(session_data["user_id"]))
+    return web.json_response({"ok": True, "settings": settings})
+
+
+async def guild_cases(request: web.Request) -> web.Response:
+    _, guild, error = await _authorized_guild_request(request)
+    if error:
+        return error
+    return web.json_response({"cases": list_cases(guild.id, limit=30)})
+
+
 async def logout(request: web.Request) -> web.StreamResponse:
     session_id = request.cookies.get(SESSION_COOKIE)
     if session_id:
@@ -279,6 +418,9 @@ def create_dashboard_app(bot) -> web.Application:
     app.router.add_get("/api/me", me)
     app.router.add_get("/api/guilds", guilds)
     app.router.add_get("/api/guilds/{guild_id}/overview", guild_overview)
+    app.router.add_get("/api/guilds/{guild_id}/config", guild_config)
+    app.router.add_put("/api/guilds/{guild_id}/config", update_guild_config)
+    app.router.add_get("/api/guilds/{guild_id}/cases", guild_cases)
     app.router.add_post("/logout", logout)
     return app
 
