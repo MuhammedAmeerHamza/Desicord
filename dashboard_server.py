@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 import aiohttp
+import discord
 from aiohttp import web
 
 from dashboard_features import get_settings, save_settings, list_cases
