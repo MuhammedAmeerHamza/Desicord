@@ -116,20 +116,36 @@ Never commit your real `.env` file or share your token.
 python bot.py
 ```
 
-## Live dashboard (OAuth2 foundation)
+## Dashboard and server management
 
-The dashboard backend runs in the same `aiohttp` event loop as the existing Discord bot, so it does not require a second paid service. It serves the dashboard at `/dashboard` and exposes the initial login/server-discovery API.
+The dashboard backend runs in the same `aiohttp` event loop as the Discord bot and is served at `/dashboard`. It uses Discord OAuth2 scopes `identify` and `guilds`; each guild-specific API request re-checks the signed-in user's Administrator or Manage Server permission and verifies that Desicord is present in that guild.
 
-Add these hosting environment variables in FadeHost (never commit their values):
+FadeHost environment variables (never commit their values):
 
-- `DISCORD_CLIENT_ID`: your Discord application's Application ID.
-- `DISCORD_CLIENT_SECRET`: the OAuth2 client secret for that same application.
-- `DASHBOARD_REDIRECT_URI`: the exact HTTPS callback URL, for example `https://desicord.fadehost.app/auth/callback`.
-- `PORT`: normally supplied by the hosting platform; the server defaults to `8080` if absent.
+- `DISCORD_CLIENT_ID`: Desicord Application ID.
+- `DISCORD_CLIENT_SECRET`: OAuth2 client secret for the same application (never use the bot token).
+- `DASHBOARD_REDIRECT_URI`: exact HTTPS callback, e.g. `https://desicord.fadehost.app/auth/callback`.
+- `PORT`: normally supplied by FadeHost; defaults to `8080`.
 
-In Discord Developer Portal → OAuth2, add the exact same callback URL to **Redirects**. The dashboard requests only `identify` and `guilds`. It lists servers where the signed-in user has Administrator or Manage Server permission and the Desicord bot is already present. OAuth sessions are stored server-side in SQLite; access tokens are not sent to dashboard JavaScript.
+In Discord Developer Portal → OAuth2, add the exact callback URL under **Redirects**. The dashboard lists only servers where the signed-in user can manage the server and the bot is installed. Guild settings and moderation cases are stored separately by guild ID.
 
-The dashboard is served from the FadeHost backend origin at `https://desicord.fadehost.app/dashboard`. GitHub Pages remains a static project/policy site and cannot run the OAuth backend. The initial integration provides login and live server discovery; feature controls shown elsewhere in the dashboard remain planned until their APIs and bot handlers are implemented and tested.
+### Dashboard-connected modules in this build
+
+- Welcome and goodbye messages with configurable channels and templates.
+- Join auto-role with role-hierarchy checks.
+- AutoMod for invite links, configured blocked phrases and repeated-message bursts.
+- Event logging for member joins/leaves and optional message edit/delete metadata (message contents are not retained).
+- Moderation slash commands: `/warn`, `/timeout`, `/kick`, `/ban` and `/purge`.
+- Per-guild dashboard configuration and moderation-case APIs.
+- Existing XP/rank/leaderboard system preserved, with configurable level-up announcement channel and text.
+
+**Required Discord setup:** in Developer Portal → Bot → Privileged Gateway Intents, enable **Server Members Intent** and **Message Content Intent**. These are required for member join/leave events and message-based AutoMod. The bot also needs the appropriate channel permissions and, depending on enabled modules, Manage Roles, Manage Messages, Moderate Members, Kick Members and Ban Members. Its highest role must be above any role it assigns.
+
+The dashboard includes a **Working Controls** page for the modules listed above. The older concept pages are not proof of functionality; do not enable a feature unless its backend and bot permissions are available.
+
+YouTube/Twitch notifications, arbitrary Instagram/TikTok monitoring, scheduled messages, reaction-role panels and advanced moderation workflows are not included in this functional tranche. Instagram and TikTok support depends on permitted official API access; Desicord will not scrape accounts or ask users for social passwords.
+
+GitHub Pages is only the static project/policy site. The live OAuth dashboard must run on the FadeHost backend origin at `https://desicord.fadehost.app/dashboard`.
 
 Desicord syncs global slash commands on startup. Discord can take a little while to display newly synced global commands.
 
