@@ -1,18 +1,32 @@
 # Dashboard implementation status
 
-This file is the honest status ledger for the Desicord dashboard. Do not describe a module as complete merely because its page or switch is visible.
+Last reviewed: 2026-12-09
 
-## Current baseline inspected
-- Discord OAuth login and manageable-server discovery exist.
-- Per-request guild authorization exists for the live overview endpoint.
-- Live member/role/text-channel statistics endpoint and frontend binding were recently added; deployment and live-host verification are still required.
-- Existing bot features include Meme Center and SQLite leveling commands.
-- The dashboard currently contains visual-only pages for moderation, welcome, auto roles, notifications, schedules and role library. These are not complete integrations in the baseline.
-- Existing bot uses discord.py default intents; member join/leave automation requires the appropriate Members intent enabled in code and Discord Developer Portal.
-- Existing OAuth sessions store access and refresh tokens in SQLite. Production hardening should review encryption at rest, cleanup/expiry, CSRF protection for state-changing endpoints and session revocation.
+## Implemented in main
+- Discord OAuth login and manageable-server discovery.
+- Per-guild overview endpoint with live cached member, role and text-channel counts.
+- Fresh OAuth permission checks for guild overview, configuration and case-history endpoints.
+- Persistent guild-isolated configuration in SQLite.
+- Dashboard Working Controls page for welcome/goodbye messages, join auto-role, AutoMod, event logs and level-up announcement destination/template.
+- Bot handlers for join/leave, auto-role, invite filtering, blocked phrases, repeated-message burst detection, and optional metadata-only message edit/delete logs.
+- Slash moderation commands: /warn, /timeout, /kick, /ban and /purge.
+- Per-guild moderation case history API.
+- Existing Meme Center and XP/rank/leaderboard commands retained.
+- CI compiles Python modules and runs unit tests for guild settings/case isolation.
 
-## Acceptance rule
-No Demo/Preview control may be represented as active. Mark a feature Available only after backend persistence, bot event/command integration, guild authorization, restart persistence and tests have all passed.
+## Deployment prerequisites and not yet verified live
+- Enable Server Members Intent and Message Content Intent in the Discord Developer Portal.
+- Ensure Desicord has the Discord permissions listed in README and a suitable role hierarchy.
+- Redeploy the merged main branch on FadeHost and test in a real Discord test server.
+- CI passing does not replace live Discord end-to-end tests.
 
-## Known provider constraints
-YouTube RSS can support public upload notices without scraping. Twitch live alerts require application credentials. Instagram/TikTok arbitrary-handle monitoring is not universally available through public APIs; do not claim support without a permitted API/provider.
+## Not implemented yet
+- YouTube/Twitch notifications and supported official integrations for other social platforms.
+- Scheduled messages.
+- Reaction/button/dropdown role panels.
+- Full advanced moderation case-management UI, unban flow, warning escalation and configurable AutoMod actions/exemptions.
+- Full leveling reward role editor and per-guild XP controls beyond existing command/settings.
+- Configuration export/import, richer audit logs and automated retention/deletion controls.
+
+## Completion rule
+A module is complete only after its UI loads saved values, the API authorizes the exact guild, data persists across restart, bot handlers use the settings, and automated plus live tests pass. Never label a placeholder as active.
