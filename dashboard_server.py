@@ -16,7 +16,7 @@ from aiohttp import web
 
 from dashboard_features import get_settings, save_settings, list_cases
 from rules_manager import (
-    RULE_TEMPLATES, get_rules_config, save_rules_config, save_banner, clear_banner,
+    RULE_TEMPLATES, get_rules_config, save_rules_config, save_banner, get_banner, clear_banner,
     publish_rules, remove_published_rules,
 )
 
@@ -486,6 +486,17 @@ async def upload_guild_rules_banner(request: web.Request) -> web.Response:
     return web.json_response({"ok": True, "banner_custom": True})
 
 
+async def get_guild_rules_banner(request: web.Request) -> web.Response:
+    _, guild, error = await _authorized_guild_request(request)
+    if error:
+        return error
+    banner = get_banner(guild.id)
+    if not banner:
+        return web.json_response({"error": "no_custom_banner"}, status=404)
+    return web.Response(body=banner, content_type="image/png",
+                        headers={"Cache-Control": "no-store"})
+
+
 async def delete_guild_rules_banner(request: web.Request) -> web.Response:
     _, guild, error = await _authorized_guild_request(request)
     if error:
@@ -531,6 +542,7 @@ def create_dashboard_app(bot) -> web.Application:
     app.router.add_put("/api/guilds/{guild_id}/rules", update_guild_rules)
     app.router.add_post("/api/guilds/{guild_id}/rules/send", publish_guild_rules)
     app.router.add_delete("/api/guilds/{guild_id}/rules/message", delete_guild_rules_message)
+    app.router.add_get("/api/guilds/{guild_id}/rules/banner", get_guild_rules_banner)
     app.router.add_post("/api/guilds/{guild_id}/rules/banner", upload_guild_rules_banner)
     app.router.add_delete("/api/guilds/{guild_id}/rules/banner", delete_guild_rules_banner)
     app.router.add_post("/logout", logout)
