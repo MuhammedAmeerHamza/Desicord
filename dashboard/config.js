@@ -17,7 +17,8 @@
     for (const item of items) {
       const option = document.createElement("option");
       option.value = item.id;
-      option.textContent = item.name;
+      option.textContent = item.name + (item.can_send === false ? " — bot cannot send here" : "");
+      option.disabled = item.can_send === false;
       select.append(option);
     }
     select.value = selected || "";
@@ -25,6 +26,13 @@
   async function loadConfig() {
     if (!serverSelect.value) return;
     loaded = false;
+    const selectedOption = serverSelect.options[serverSelect.selectedIndex];
+    if (selectedOption && selectedOption.dataset.botInstalled === "false") {
+      status.textContent = "Desicord is not installed in this server. Use the Add Desicord button above the server selector first.";
+      saveButton.disabled = true;
+      return;
+    }
+    saveButton.disabled = false;
     status.textContent = "Loading this server's saved settings…";
     try {
       const response = await fetch("/api/guilds/" + encodeURIComponent(serverSelect.value) + "/config", {

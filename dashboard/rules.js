@@ -89,6 +89,14 @@
   async function loadRules() {
     const guildId = serverSelect.value;
     if (!guildId || guildId === loadedGuild) return;
+    const selectedOption = serverSelect.options[serverSelect.selectedIndex];
+    if (selectedOption && selectedOption.dataset.botInstalled === "false") {
+      loadedGuild = guildId;
+      setStatus("Desicord is not installed in this server. Use the Add Desicord button above the server selector first.", true);
+      channelSelect.replaceChildren();
+      removeButton.disabled = true;
+      return;
+    }
     loadedGuild = guildId;
     pendingBanner = null;
     clearCustomBanner = false;
@@ -110,12 +118,13 @@
       channelSelect.replaceChildren();
       const empty = document.createElement("option");
       empty.value = "";
-      empty.textContent = data.channels.length ? "Choose a rules channel" : "No eligible channel — check bot permissions";
+      empty.textContent = data.channels.length ? "Choose a rules channel" : "No visible text channels — give Desicord View Channel permission";
       channelSelect.append(empty);
       for (const channel of data.channels) {
         const option = document.createElement("option");
         option.value = channel.id;
-        option.textContent = "#" + channel.name;
+        option.textContent = "#" + channel.name + (channel.can_publish ? "" : " — missing: " + channel.missing_permissions.join(", "));
+        option.disabled = !channel.can_publish;
         channelSelect.append(option);
       }
       const saved = data.rules;
@@ -127,10 +136,12 @@
       removeButton.disabled = !saved.message_id;
       await loadSavedBanner();
       renderPreview();
-      if (saved.message_id) {
+      if (!data.channels.length) {
+        setStatus("No text channels are visible to Desicord. Give the bot role View Channel permission on the channel or its category, then refresh.", true);
+      } else if (saved.message_id) {
         setStatus("A rules message is currently pinned. Publishing with Replace old rules enabled will replace it.");
       } else {
-        setStatus("Draft loaded for " + data.guild_name + ". Choose a channel, customise the rules and publish.");
+        setStatus("Draft loaded for " + data.guild_name + ". Channels missing required permissions are listed but disabled; grant the permissions shown beside them.", false);
       }
     } catch (error) {
       setStatus("Could not load rules settings: " + error.message, true);

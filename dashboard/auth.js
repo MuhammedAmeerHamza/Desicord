@@ -12,6 +12,28 @@
   const memberCountDetail = document.getElementById("member-count-detail");
   const roleCount = document.getElementById("role-count");
   const channelCount = document.getElementById("channel-count");
+  const serverInstallLink = document.createElement("a");
+  serverInstallLink.textContent = "Add Desicord to this server";
+  serverInstallLink.target = "_blank";
+  serverInstallLink.rel = "noopener noreferrer";
+  serverInstallLink.className = "btn";
+  serverInstallLink.style.display = "none";
+  serverInstallLink.style.marginTop = "10px";
+  document.querySelector(".server")?.append(serverInstallLink);
+
+  function selectedServerHasBot() {
+    const option = serverSelect.options[serverSelect.selectedIndex];
+    return Boolean(option && option.dataset.botInstalled === "true");
+  }
+  function updateInstallLink() {
+    const option = serverSelect.options[serverSelect.selectedIndex];
+    const installed = selectedServerHasBot();
+    serverInstallLink.style.display = option && !installed ? "block" : "none";
+    if (option && !installed) {
+      serverInstallLink.href = "https://discord.com/oauth2/authorize?client_id=1492496068766732431&permissions=1101927640134&scope=bot%20applications.commands&guild_id=" +
+        encodeURIComponent(option.value) + "&disable_guild_select=true";
+    }
+  }
 
   const showError = (text) => { message.textContent = text; message.hidden = false; };
   const loginUrl = "/login";
@@ -22,6 +44,16 @@
   async function loadSelectedServer() {
     const guildId = serverSelect.value;
     if (!guildId) return;
+    updateInstallLink();
+    if (!selectedServerHasBot()) {
+      botStatus.textContent = "Not installed";
+      botStatusDetail.textContent = "Add Desicord to this server to enable its dashboard controls.";
+      memberCount.textContent = "—";
+      memberCountDetail.textContent = "Bot is not a member of this server yet";
+      roleCount.textContent = "—";
+      channelCount.textContent = "Text channels: unavailable";
+      return;
+    }
     botStatus.textContent = "Checking…";
     memberCount.textContent = "—";
     roleCount.textContent = "—";
@@ -83,12 +115,14 @@
       } else {
         for (const guild of data.guilds) {
           const option = document.createElement("option");
-          option.value = guild.id;
-          option.textContent = guild.name;
+            option.value = guild.id;
+          option.dataset.botInstalled = String(Boolean(guild.bot_installed));
+          option.textContent = guild.name + (guild.bot_installed ? "" : " — Add Desicord");
           serverSelect.append(option);
         }
       }
       userLabel.textContent = me.user.username;
+      updateInstallLink();
       gate.hidden = true;
       app.classList.add("ready");
       if (serverSelect.value) await loadSelectedServer();
