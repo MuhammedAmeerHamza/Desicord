@@ -21,6 +21,7 @@
 - **Quick fun:** Pakistan/general-knowledge trivia and a number-guessing game.
 - **Leveling:** members earn 15–25 XP from eligible messages, with a 60-second per-member cooldown, persistent per-server XP, level-up announcements and a top-10 leaderboard.
 - **Server controls:** admins can enable or disable leveling with `/level-settings`.
+- **Rules Builder:** dashboard users with Manage Server or Administrator can choose from three rules templates, edit the wording, preview the rules card, upload a custom banner or use Desicord's generated banner, then publish and pin one rules message. Replacing rules removes the previous Desicord rules post; removing the published post is also available.
 - **Server-specific preferences:** Meme Center selections are saved separately for each Discord server using SQLite.
 - **Slash commands:** commands are available through Discord's application-command interface.
 
@@ -138,6 +139,7 @@ In Discord Developer Portal → OAuth2, add the exact callback URL under **Redir
 - Moderation slash commands: `/warn`, `/timeout`, `/kick`, `/ban` and `/purge`.
 - Per-guild dashboard configuration and moderation-case APIs.
 - Existing XP/rank/leaderboard system preserved, with configurable level-up announcement channel and text.
+- Rules Builder with three editable presets, a live preview, optional custom PNG/JPG/WEBP banner upload (up to 4 MB), a generated Desicord banner, per-guild draft storage, send-and-pin, replace-old-message and remove-message actions. The bot needs View Channel, Send Messages, Embed Links, Attach Files and Manage Messages in the selected rules channel.
 
 **Required Discord setup:** in Developer Portal → Bot → Privileged Gateway Intents, enable **Server Members Intent** and **Message Content Intent**. These are required for member join/leave events and message-based AutoMod. The bot also needs the appropriate channel permissions and, depending on enabled modules, Manage Roles, Manage Messages, Moderate Members, Kick Members and Ban Members. Its highest role must be above any role it assigns.
 
