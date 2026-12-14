@@ -203,6 +203,12 @@ def save_banner(guild_id: int, data: bytes) -> None:
         )
 
 
+def get_banner(guild_id: int) -> bytes | None:
+    with _connect() as db:
+        row = db.execute("SELECT banner FROM guild_rules WHERE guild_id=?", (str(guild_id),)).fetchone()
+    return bytes(row[0]) if row and row[0] else None
+
+
 def clear_banner(guild_id: int) -> None:
     with _connect() as db:
         db.execute("UPDATE guild_rules SET banner=NULL,updated_at=? WHERE guild_id=?",
