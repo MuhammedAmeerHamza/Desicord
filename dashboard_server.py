@@ -208,12 +208,15 @@ async def guilds(request: web.Request) -> web.Response:
         permissions = int(guild.get("permissions", "0"))
         can_manage = bool(permissions & 0x8 or permissions & 0x20)
         guild_id = str(guild.get("id", ""))
-        if can_manage and guild_id in bot_guild_ids:
+        if can_manage:
             manageable.append({
                 "id": guild_id, "name": str(guild.get("name", "Discord server")),
                 "icon": guild.get("icon"),
+                "bot_installed": guild_id in bot_guild_ids,
             })
-    manageable.sort(key=lambda item: item["name"].casefold())
+    # Put servers where Desicord is already installed first, while retaining
+    # every server the signed-in user can manage.
+    manageable.sort(key=lambda item: (not item["bot_installed"], item["name"].casefold()))
     return web.json_response({"guilds": manageable})
 
 
@@ -299,8 +302,15 @@ async def guild_config(request: web.Request) -> web.Response:
     if error:
         return error
     settings = get_settings(guild.id)
-    channels = [{"id": str(c.id), "name": c.name, "type": "text"}
-                for c in guild.text_channels if c.permissions_for(guild.me).send_messages]
+    channels = []
+    if guild.me:
+        for channel in guild.text_channels:
+            perms = channel.permissions_for(guild.me)
+            if perms.view_channel:
+                channels.append({
+                    "id": str(channel.id), "name": channel.name, "type": "text",
+                    "can_send": bool(perms.send_messages),
+                })
     roles = [{"id": str(r.id), "name": r.name, "managed": r.managed}
              for r in guild.roles if not r.is_default() and not r.managed and r < guild.me.top_role]
     return web.json_response({
@@ -403,8 +413,20 @@ async def guild_rules_config(request: web.Request) -> web.Response:
     if guild.me:
         for channel in guild.text_channels:
             perms = channel.permissions_for(guild.me)
-            if perms.view_channel and perms.send_messages and perms.embed_links and perms.attach_files and perms.manage_messages:
-                channels.append({"id": str(channel.id), "name": channel.name})
+            if perms.view_channel:
+                missing = []
+                for key, label in (
+                    ("send_messages", "Send Messages"),
+                    ("embed_links", "Embed Links"),
+                    ("attach_files", "Attach Files"),
+                    ("manage_messages", "Manage Messages"),
+                ):
+                    if not getattr(perms, key):
+                        missing.append(label)
+                channels.append({
+                    "id": str(channel.id), "name": channel.name,
+                    "can_publish": not missing, "missing_permissions": missing,
+                })
     return web.json_response({
         "guild_id": str(guild.id),
         "guild_name": guild.name,
