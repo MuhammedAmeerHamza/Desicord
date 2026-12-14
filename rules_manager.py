@@ -134,6 +134,8 @@ def normalize_rules_payload(payload: dict) -> dict:
         if not isinstance(item, str) or not item.strip() or len(item.strip()) > 350:
             raise ValueError("Each rule must contain 1–350 characters.")
         cleaned.append(item.strip())
+    if sum(len(item) for item in cleaned) + len(cleaned) * 8 > 3800:
+        raise ValueError("The combined rules are too long for one Discord embed. Shorten the rules or use fewer lines.")
     channel_id = payload.get("channel_id", "")
     if channel_id is None:
         channel_id = ""
