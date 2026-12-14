@@ -53,6 +53,9 @@ class RulesManagerTests(unittest.TestCase):
         with Image.open(io.BytesIO(result)) as normalized:
             self.assertEqual(normalized.size, rules_manager.BANNER_SIZE)
             self.assertEqual(normalized.format, "PNG")
+        rules_manager.save_banner(1001, output.getvalue())
+        self.assertEqual(rules_manager.get_banner(1001), result)
+        self.assertIsNone(rules_manager.get_banner(2002))
 
 
 if __name__ == "__main__":
