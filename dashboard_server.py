@@ -15,6 +15,10 @@ import discord
 from aiohttp import web
 
 from dashboard_features import get_settings, save_settings, list_cases
+from rules_manager import (
+    RULE_TEMPLATES, get_rules_config, save_rules_config, save_banner, clear_banner,
+    publish_rules, remove_published_rules,
+)
 
 log = logging.getLogger("desicord.dashboard")
 DISCORD_API = "https://discord.com/api/v10"
@@ -390,6 +394,106 @@ async def update_guild_config(request: web.Request) -> web.Response:
     return web.json_response({"ok": True, "settings": settings})
 
 
+
+async def guild_rules_config(request: web.Request) -> web.Response:
+    _, guild, error = await _authorized_guild_request(request)
+    if error:
+        return error
+    channels = []
+    if guild.me:
+        for channel in guild.text_channels:
+            perms = channel.permissions_for(guild.me)
+            if perms.view_channel and perms.send_messages and perms.embed_links and perms.attach_files and perms.manage_messages:
+                channels.append({"id": str(channel.id), "name": channel.name})
+    return web.json_response({
+        "guild_id": str(guild.id),
+        "guild_name": guild.name,
+        "channels": channels,
+        "templates": RULE_TEMPLATES,
+        "rules": get_rules_config(guild.id),
+        "required_permissions": ["View Channel", "Send Messages", "Embed Links", "Attach Files", "Manage Messages"],
+    })
+
+
+async def update_guild_rules(request: web.Request) -> web.Response:
+    session_data, guild, error = await _authorized_guild_request(request)
+    if error:
+        return error
+    try:
+        payload = await request.json()
+        channel_id = payload.get("channel_id", "") if isinstance(payload, dict) else ""
+        if channel_id:
+            channel = guild.get_channel(int(channel_id)) if str(channel_id).isdigit() else None
+            if not isinstance(channel, discord.TextChannel):
+                return web.json_response({"error": "Choose a text channel in this server."}, status=400)
+            perms = channel.permissions_for(guild.me)
+            required = (perms.view_channel, perms.send_messages, perms.embed_links, perms.attach_files, perms.manage_messages)
+            if not all(required):
+                return web.json_response({"error": "Desicord needs View Channel, Send Messages, Embed Links, Attach Files and Manage Messages in that channel."}, status=403)
+        saved = save_rules_config(guild.id, payload, int(session_data["user_id"]))
+    except (json.JSONDecodeError, ValueError, TypeError) as exc:
+        return web.json_response({"error": str(exc) or "Invalid rules configuration."}, status=400)
+    return web.json_response({"ok": True, "rules": saved})
+
+
+async def publish_guild_rules(request: web.Request) -> web.Response:
+    _, guild, error = await _authorized_guild_request(request)
+    if error:
+        return error
+    try:
+        payload = await request.json() if request.can_read_body else {}
+        replace_existing = payload.get("replace_existing", True) if isinstance(payload, dict) else True
+        if not isinstance(replace_existing, bool):
+            return web.json_response({"error": "replace_existing must be true or false."}, status=400)
+        result = await publish_rules(guild, replace_existing)
+    except ValueError as exc:
+        return web.json_response({"error": str(exc)}, status=400)
+    except PermissionError as exc:
+        return web.json_response({"error": str(exc)}, status=403)
+    except discord.HTTPException:
+        log.exception("Discord rejected rules publishing for guild %s.", guild.id)
+        return web.json_response({"error": "Discord could not publish the rules. Check the bot's channel permissions and try again."}, status=502)
+    return web.json_response({"ok": True, **result})
+
+
+async def delete_guild_rules_message(request: web.Request) -> web.Response:
+    _, guild, error = await _authorized_guild_request(request)
+    if error:
+        return error
+    try:
+        removed = await remove_published_rules(guild)
+    except PermissionError as exc:
+        return web.json_response({"error": str(exc)}, status=403)
+    return web.json_response({"ok": True, "removed": removed})
+
+
+async def upload_guild_rules_banner(request: web.Request) -> web.Response:
+    _, guild, error = await _authorized_guild_request(request)
+    if error:
+        return error
+    try:
+        reader = await request.multipart()
+        field = await reader.next()
+        if field is None or field.name != "banner":
+            return web.json_response({"error": "Choose a banner image to upload."}, status=400)
+        data = await field.read(decode=False)
+        save_banner(guild.id, data)
+    except ValueError as exc:
+        return web.json_response({"error": str(exc)}, status=400)
+    except Exception:
+        log.exception("Rules banner upload failed for guild %s.", guild.id)
+        return web.json_response({"error": "The banner could not be processed."}, status=400)
+    return web.json_response({"ok": True, "banner_custom": True})
+
+
+async def delete_guild_rules_banner(request: web.Request) -> web.Response:
+    _, guild, error = await _authorized_guild_request(request)
+    if error:
+        return error
+    clear_banner(guild.id)
+    return web.json_response({"ok": True, "banner_custom": False})
+
+
 async def guild_cases(request: web.Request) -> web.Response:
     _, guild, error = await _authorized_guild_request(request)
     if error:
@@ -408,7 +512,7 @@ async def logout(request: web.Request) -> web.StreamResponse:
 
 
 def create_dashboard_app(bot) -> web.Application:
-    app = web.Application(client_max_size=64 * 1024)
+    app = web.Application(client_max_size=5 * 1024 * 1024)
     app["bot"] = bot
     app.router.add_get("/", lambda request: web.HTTPFound("/dashboard"))
     app.router.add_get("/dashboard", dashboard_home)
@@ -423,6 +527,12 @@ def create_dashboard_app(bot) -> web.Application:
     app.router.add_get("/api/guilds/{guild_id}/config", guild_config)
     app.router.add_put("/api/guilds/{guild_id}/config", update_guild_config)
     app.router.add_get("/api/guilds/{guild_id}/cases", guild_cases)
+    app.router.add_get("/api/guilds/{guild_id}/rules", guild_rules_config)
+    app.router.add_put("/api/guilds/{guild_id}/rules", update_guild_rules)
+    app.router.add_post("/api/guilds/{guild_id}/rules/send", publish_guild_rules)
+    app.router.add_delete("/api/guilds/{guild_id}/rules/message", delete_guild_rules_message)
+    app.router.add_post("/api/guilds/{guild_id}/rules/banner", upload_guild_rules_banner)
+    app.router.add_delete("/api/guilds/{guild_id}/rules/banner", delete_guild_rules_banner)
     app.router.add_post("/logout", logout)
     return app
 
