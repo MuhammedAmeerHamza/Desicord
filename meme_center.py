@@ -30,7 +30,7 @@ CATEGORY_SOURCES = {
     "Education": ["SchoolMemes"],
     "Work & Office": ["antiwork", "WorkReform"],
     "Nostalgia & Archive": ["AdviceAnimals", "MemeTemplatesOfficial", "classicmemes", "nostalgia"],
-    "General Internet": ["memes", "dankmemes", "wholesomememes"],
+    "General Internet": ["memes", "dankmemes", "wholesomememes", "britishproblems", "CasualUK", "2westerneurope4u", "EuropeMemes", "chutyapa", "PakMemeistan", "IndianDankMemes", "dankinindia", "BangladeshMemes", "RussianMemes"],
 }
 
 REGION_SOURCES = {
