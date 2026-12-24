@@ -559,7 +559,9 @@ async def logout(request: web.Request) -> web.StreamResponse:
 def create_dashboard_app(bot) -> web.Application:
     app = web.Application(client_max_size=5 * 1024 * 1024)
     app["bot"] = bot
-    app.router.add_get("/", public_home)\n    app.router.add_get("/terms", terms_page)\n    app.router.add_get("/privacy", privacy_page)
+    app.router.add_get("/", public_home)
+    app.router.add_get("/terms", terms_page)
+    app.router.add_get("/privacy", privacy_page)
     app.router.add_get("/dashboard", dashboard_home)
     app.router.add_get("/dashboard/auth.js", lambda request: web.FileResponse(DASHBOARD_DIR / "auth.js"))
     app.router.add_get("/dashboard/config.js", lambda request: web.FileResponse(DASHBOARD_DIR / "config.js"))
