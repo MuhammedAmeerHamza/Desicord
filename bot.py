@@ -268,7 +268,7 @@ async def meme_favorites(interaction: discord.Interaction) -> None:
 @bot.tree.command(name="meme-remove-favorite", description="Remove a meme from your favorites using its Reddit post URL.")
 @app_commands.describe(post_url="The Reddit post URL of the meme to remove.")
 async def meme_remove_favorite(interaction: discord.Interaction, post_url: str) -> None:
-    if not post_url.startswith("https://www.reddit.com/"):
+    if not post_url.startswith(("https://www.reddit.com/", "https://reddit.com/", "https://redd.it/")):
         await interaction.response.send_message("Please provide the original Reddit post URL.", ephemeral=True)
         return
     removed = remove_favorite(interaction.user.id, post_url)
