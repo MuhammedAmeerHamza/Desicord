@@ -13,9 +13,12 @@ import time
 from collections import defaultdict, deque
 from pathlib import Path
 
+import io
 import discord
 from discord import app_commands
 from discord.ext import commands
+
+from rules_manager import normalize_banner
 
 log = logging.getLogger("desicord.features")
 DB_PATH = Path(os.getenv("DESICORD_DB_PATH", "desicord.db"))
@@ -37,6 +40,7 @@ def _connect() -> sqlite3.Connection:
         reason TEXT NOT NULL, created_at INTEGER NOT NULL, outcome TEXT NOT NULL DEFAULT 'success'
     )""")
     db.execute("CREATE INDEX IF NOT EXISTS idx_mod_cases_guild ON moderation_cases(guild_id, id DESC)")
+    db.execute("""CREATE TABLE IF NOT EXISTS guild_event_banners (guild_id TEXT PRIMARY KEY, banner BLOB NOT NULL)""")
     return db
 
 
@@ -97,6 +101,26 @@ def list_cases(guild_id: int, limit: int = 20) -> list[dict]:
     return [dict(row) for row in rows]
 
 
+def save_event_banner(guild_id: int, data: bytes) -> None:
+    banner = normalize_banner(data)
+    with _connect() as db:
+        db.execute("""INSERT INTO guild_event_banners (guild_id,banner) VALUES (?,?)
+            ON CONFLICT(guild_id) DO UPDATE SET banner=excluded.banner""",
+            (str(guild_id), banner))
+
+
+def get_event_banner(guild_id: int) -> bytes | None:
+    with _connect() as db:
+        row = db.execute("SELECT banner FROM guild_event_banners WHERE guild_id=?",
+                         (str(guild_id),)).fetchone()
+    return bytes(row[0]) if row else None
+
+
+def clear_event_banner(guild_id: int) -> None:
+    with _connect() as db:
+        db.execute("DELETE FROM guild_event_banners WHERE guild_id=?", (str(guild_id),))
+
+
 def render_template(template: str, member: discord.Member) -> str:
     return (template[:1800].replace("{user}", member.mention)
             .replace("{username}", discord.utils.escape_markdown(member.display_name))
@@ -137,7 +161,15 @@ class DashboardFeatures(commands.Cog):
             channel = member.guild.get_channel(int(welcome["channel_id"]))
             if isinstance(channel, discord.TextChannel):
                 try:
-                    await channel.send(render_template(welcome.get("message", ""), member))
+                    banner = get_event_banner(member.guild.id)
+                    content = render_template(welcome.get("message", ""), member)
+                    if banner:
+                        file = discord.File(io.BytesIO(banner), filename="desicord-event.png")
+                        embed = discord.Embed(description=content, color=discord.Color.green())
+                        embed.set_image(url="attachment://desicord-event.png")
+                        await channel.send(embed=embed, file=file)
+                    else:
+                        await channel.send(content)
                 except (discord.Forbidden, discord.HTTPException):
                     log.warning("Welcome message failed for guild %s.", member.guild.id)
         if settings["logging"].get("member_events"):
@@ -151,7 +183,15 @@ class DashboardFeatures(commands.Cog):
             channel = member.guild.get_channel(int(goodbye["channel_id"]))
             if isinstance(channel, discord.TextChannel):
                 try:
-                    await channel.send(render_template(goodbye.get("message", ""), member))
+                    banner = get_event_banner(member.guild.id)
+                    content = render_template(goodbye.get("message", ""), member)
+                    if banner:
+                        file = discord.File(io.BytesIO(banner), filename="desicord-event.png")
+                        embed = discord.Embed(description=content, color=discord.Color.dark_green())
+                        embed.set_image(url="attachment://desicord-event.png")
+                        await channel.send(embed=embed, file=file)
+                    else:
+                        await channel.send(content)
                 except (discord.Forbidden, discord.HTTPException):
                     log.warning("Goodbye message failed for guild %s.", member.guild.id)
         if settings["logging"].get("member_events"):
