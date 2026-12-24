@@ -77,8 +77,20 @@ async def _discord_json(session: aiohttp.ClientSession, url: str, *,
         return resp.status, payload
 
 
+async def public_home(request: web.Request) -> web.StreamResponse:
+    return web.FileResponse(DASHBOARD_DIR / "public.html")
+
+
 async def dashboard_home(request: web.Request) -> web.StreamResponse:
     return web.FileResponse(DASHBOARD_DIR / "index.html")
+
+
+async def terms_page(request: web.Request) -> web.StreamResponse:
+    return web.FileResponse(Path(__file__).resolve().parent / "docs" / "terms.html")
+
+
+async def privacy_page(request: web.Request) -> web.StreamResponse:
+    return web.FileResponse(Path(__file__).resolve().parent / "docs" / "privacy.html")
 
 
 async def health(request: web.Request) -> web.Response:
