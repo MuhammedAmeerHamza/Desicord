@@ -51,6 +51,7 @@ LANGUAGE_SOURCES = {
     "Hindi": ["IndianDankMemes", "dankinindia"],
     "Roman Urdu": ["chutyapa", "PakMemeistan"],
     "Russian": ["RussianMemes"],
+    "Bengali": ["BangladeshMemes"],
 }
 
 CATEGORIES = list(CATEGORY_SOURCES)
