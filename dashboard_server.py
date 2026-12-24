@@ -14,7 +14,8 @@ import aiohttp
 import discord
 from aiohttp import web
 
-from dashboard_features import (get_settings, save_settings, list_cases,\n                                get_event_banner, save_event_banner, clear_event_banner)
+from dashboard_features import (get_settings, save_settings, list_cases,
+                                get_event_banner, save_event_banner, clear_event_banner)
 from rules_manager import (
     RULE_TEMPLATES, get_rules_config, save_rules_config, save_banner, get_banner, clear_banner,
     publish_rules, remove_published_rules,
@@ -557,7 +558,7 @@ async def upload_guild_event_banner(request: web.Request) -> web.Response:
     try:
         form = await request.post()
         field = form.get("banner")
-        if not isinstance(field, web.FileField):
+        if not hasattr(field, "file") or not hasattr(field, "filename"):
             return web.json_response({"error": "Choose a PNG, JPG or WEBP banner."}, status=400)
         data = field.file.read()
         save_event_banner(guild.id, data)
