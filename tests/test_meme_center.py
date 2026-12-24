@@ -74,6 +74,26 @@ class MemeCenterTests(unittest.TestCase):
         self.assertTrue(meme_center.remove_favorite(10, meme["post_url"]))
         self.assertEqual(meme_center.list_favorites(10), [])
 
+    def test_discord_views_build_with_expected_controls(self):
+        prefs = {
+            "categories": ["General Internet"],
+            "regions": ["USA"],
+            "languages": ["English"],
+            "filters": ["Block NSFW", "Block spoilers"],
+        }
+        meme = {
+            "post_url": "https://redd.it/example",
+            "image_url": "https://i.redd.it/example.jpg",
+            "title": "Example meme",
+            "subreddit": "memes",
+        }
+        feed = meme_center.MemeFeedView(1, 10, prefs, meme)
+        self.assertEqual(len(feed.children), 3)
+        favorites = meme_center.FavoritesView(10, [meme])
+        self.assertGreaterEqual(len(favorites.children), 4)
+        favorites._refresh_items()
+        self.assertGreaterEqual(len(favorites.children), 4)
+
     def test_seen_history_is_user_specific(self):
         meme_center.record_seen(10, "https://redd.it/example")
         self.assertTrue(meme_center._was_seen(10, "https://redd.it/example"))
