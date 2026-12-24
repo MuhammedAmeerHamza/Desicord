@@ -36,6 +36,20 @@ class GuildIsolationTests(unittest.TestCase):
         self.assertEqual(len(cases_b), 1)
         self.assertEqual(cases_b[0]["action"], "timeout")
 
+    def test_event_banner_is_saved_per_guild_and_can_be_cleared(self):
+        import io
+        from PIL import Image
+
+        image = Image.new("RGB", (320, 100), (20, 80, 40))
+        output = io.BytesIO()
+        image.save(output, format="PNG")
+        features.save_event_banner(1001, output.getvalue())
+
+        self.assertIsNotNone(features.get_event_banner(1001))
+        self.assertIsNone(features.get_event_banner(2002))
+        features.clear_event_banner(1001)
+        self.assertIsNone(features.get_event_banner(1001))
+
     def test_case_limit_is_bounded(self):
         for n in range(60):
             features.add_case(1001, 10, 20, "warn", str(n))
