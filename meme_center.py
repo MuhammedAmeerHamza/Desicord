@@ -137,7 +137,10 @@ def _expanded_regions(selected: list[str]) -> set[str]:
 
 
 def _candidate_sources(prefs: dict[str, list[str]]) -> list[str]:
-    category_sources = {source for category in prefs["categories"]
+    selected_categories = list(prefs["categories"])
+    if "Dark Humor" in selected_categories and "Allow dark humor" not in prefs["filters"]:
+        selected_categories.remove("Dark Humor")
+    category_sources = {source for category in selected_categories
                         for source in CATEGORY_SOURCES.get(category, [])}
     regions = _expanded_regions(prefs["regions"])
     region_sources = {source for region in regions for source in REGION_SOURCES.get(region, [])}
