@@ -1,6 +1,7 @@
 (() => {
  const app=document.querySelector(".app"),gate=document.getElementById("auth-gate"),message=document.getElementById("auth-message"),server=document.getElementById("selected-server"),user=document.getElementById("dashboard-user");
- const avatar=document.getElementById("dashboard-avatar"),cards=document.getElementById("server-cards"),serverCount=document.getElementById("server-count");\n const login=document.getElementById("discord-login"),logout=document.getElementById("discord-logout"),installSlot=document.getElementById("install-slot");
+ const avatar=document.getElementById("dashboard-avatar"),cards=document.getElementById("server-cards"),serverCount=document.getElementById("server-count");
+ const login=document.getElementById("discord-login"),logout=document.getElementById("discord-logout"),installSlot=document.getElementById("install-slot");
  const install=document.createElement("a");install.className="btn";install.textContent="Add Desicord to this server";install.target="_blank";install.rel="noopener noreferrer";install.hidden=true;installSlot.append(install);
  const showError=s=>{message.textContent=s;message.hidden=false};
  login.addEventListener("click",()=>location.href="/login");
