@@ -16,7 +16,7 @@ from discord import app_commands
 from discord.ext import commands
 from dotenv import load_dotenv
 
-from meme_center import MemeSettingsView, fetch_meme_embed, load_preferences
+from meme_center import (MemeSettingsView, MemeFeedView, FavoritesView, fetch_meme, build_meme_embed, record_seen, load_preferences, list_favorites, remove_favorite)
 from leveling import award_message_xp, get_leaderboard, get_rank, is_enabled, set_enabled
 from dashboard_server import start_dashboard
 from dashboard_features import setup as setup_dashboard_features, get_settings
@@ -102,7 +102,9 @@ async def help_command(interaction: discord.Interaction) -> None:
                           color=discord.Color.green())
     embed.add_field(name="/joke", value="Get a Pakistani/desi joke.", inline=False)
     embed.add_field(name="/meme", value="Get a meme matching this server's preferences.", inline=False)
-    embed.add_field(name="/meme-settings", value="Admins: customise meme categories, regions and languages.", inline=False)
+    embed.add_field(name="/meme-settings", value="Admins: customise meme topics, regions, languages and content filters.", inline=False)
+    embed.add_field(name="/meme-favorites", value="Browse your personal saved memes.", inline=False)
+    embed.add_field(name="/meme-remove-favorite", value="Remove a meme from your favorites using its Reddit post URL.", inline=False)
     embed.add_field(name="/chai", value="Get a fresh cup of chai humour.", inline=False)
     embed.add_field(name="/roast [member]", value="Give someone a friendly, harmless roast.", inline=False)
     embed.add_field(name="/trivia", value="Start a Pakistan/general knowledge question.", inline=False)
@@ -207,24 +209,30 @@ async def joke(interaction: discord.Interaction) -> None:
     await interaction.response.send_message(random.choice(JOKES))
 
 
-@bot.tree.command(name="meme", description="Fetch a meme matching this server's preferences.")
+@bot.tree.command(name="meme", description="Get a fresh meme matching this server's settings.")
+@app_commands.guild_only()
 async def meme(interaction: discord.Interaction) -> None:
     if interaction.guild_id is None:
         await interaction.response.send_message("Use /meme inside a server, yaar! 🇵🇰", ephemeral=True)
         return
     await interaction.response.defer(thinking=True)
     try:
-        embed = await fetch_meme_embed(load_preferences(interaction.guild_id))
-        if embed is None:
-            await interaction.followup.send("No suitable meme is available from your selected sources right now. Try again later or change /meme-settings.")
+        prefs = load_preferences(interaction.guild_id)
+        item = await fetch_meme(prefs, interaction.user.id)
+        if item is None:
+            await interaction.followup.send(
+                "I couldn't find an unseen meme matching all your selected topics, regions and languages. "
+                "Try broadening /meme-settings. Some public sources may also be temporarily unavailable.")
             return
-        await interaction.followup.send(embed=embed)
+        record_seen(interaction.user.id, item["post_url"])
+        view = MemeFeedView(interaction.guild_id, interaction.user.id, prefs, item)
+        await interaction.followup.send(embed=build_meme_embed(item, prefs), view=view)
     except Exception:
         log.exception("Unexpected error while fetching a meme.")
         await interaction.followup.send("The meme service is taking a chai break. Please try again. ☕")
 
 
-@bot.tree.command(name="meme-settings", description="Choose this server's meme categories, regions and languages.")
+@bot.tree.command(name="meme-settings", description="Configure this server's meme topics, regions, languages and filters.")
 @app_commands.guild_only()
 @app_commands.default_permissions(manage_guild=True)
 async def meme_settings(interaction: discord.Interaction) -> None:
@@ -232,11 +240,41 @@ async def meme_settings(interaction: discord.Interaction) -> None:
         await interaction.response.send_message("Only server admins with Manage Server permission can change meme preferences.", ephemeral=True)
         return
     view = MemeSettingsView(interaction.guild_id, interaction.user.id)
-    embed = discord.Embed(title="🇵🇰 Desicord Meme Center",
-        description="Select multiple categories, countries/cultures and preferred languages. Your choices are saved for this server.\n\nInclude **Nostalgia & Archive** for classic internet memes and old viral formats.",
+    embed = discord.Embed(
+        title="Desicord Meme Settings",
+        description=(
+            "Choose meme topics, regions and languages. These preferences apply to the whole server. "
+            "The English-Speaking Community option combines USA, UK & Ireland and Europe.\n\n"
+            "Filters include blocking NSFW posts and spoilers, and optionally allowing dark humor. "
+            "Nostalgia & Archive contains classic and older meme sources."
+        ),
         color=discord.Color.green())
-    embed.set_footer(text="Public meme sources can change; some selections may have fewer available posts.")
+    embed.set_footer(text="Sources are community-provided. Language matching is source-based and cannot guarantee the text inside every image.")
     await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+
+
+@bot.tree.command(name="meme-favorites", description="Browse your personal favorite memes.")
+async def meme_favorites(interaction: discord.Interaction) -> None:
+    favorites = list_favorites(interaction.user.id)
+    if not favorites:
+        await interaction.response.send_message(
+            "You haven't saved any favorite memes yet. Use the ⭐ Add to Favorites button under /meme.",
+            ephemeral=True)
+        return
+    view = FavoritesView(interaction.user.id, favorites)
+    await interaction.response.send_message(embed=view.current_embed(), view=view, ephemeral=True)
+
+
+@bot.tree.command(name="meme-remove-favorite", description="Remove a meme from your favorites using its Reddit post URL.")
+@app_commands.describe(post_url="The Reddit post URL of the meme to remove.")
+async def meme_remove_favorite(interaction: discord.Interaction, post_url: str) -> None:
+    if not post_url.startswith(("https://www.reddit.com/", "https://reddit.com/", "https://redd.it/")):
+        await interaction.response.send_message("Please provide the original Reddit post URL.", ephemeral=True)
+        return
+    removed = remove_favorite(interaction.user.id, post_url)
+    await interaction.response.send_message(
+        "Removed that meme from your favorites." if removed else "That meme wasn't in your favorites.",
+        ephemeral=True)
 
 
 @bot.tree.command(name="chai", description="Serve a cup of Pakistani chai humour.")
