@@ -1,5 +1,5 @@
 (() => {
-  const serverSelect = document.querySelector(".server select");
+  const serverSelect = document.getElementById("selected-server");
   const status = document.getElementById("rules-status");
   const templateSelect = document.getElementById("rules-template");
   const titleInput = document.getElementById("rules-title");

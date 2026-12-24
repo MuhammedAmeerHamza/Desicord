@@ -1,105 +1,18 @@
 (() => {
-  const status = document.getElementById("config-status");
-  const serverSelect = document.querySelector(".server select");
-  const saveButton = document.getElementById("save-server-config");
-  if (!status || !serverSelect || !saveButton) return;
-  let loaded = false;
-  const byId = id => document.getElementById(id);
-  const setCheck = (id, value) => { byId(id).checked = Boolean(value); };
-  const setValue = (id, value) => { byId(id).value = value ?? ""; };
-  const addOptions = (id, items, selected, firstLabel) => {
-    const select = byId(id);
-    select.replaceChildren();
-    const empty = document.createElement("option");
-    empty.value = "";
-    empty.textContent = firstLabel;
-    select.append(empty);
-    for (const item of items) {
-      const option = document.createElement("option");
-      option.value = item.id;
-      option.textContent = item.name + (item.can_send === false ? " — bot cannot send here" : "");
-      option.disabled = item.can_send === false;
-      select.append(option);
-    }
-    select.value = selected || "";
-  };
-  async function loadConfig() {
-    if (!serverSelect.value) return;
-    loaded = false;
-    const selectedOption = serverSelect.options[serverSelect.selectedIndex];
-    if (selectedOption && selectedOption.dataset.botInstalled === "false") {
-      status.textContent = "Desicord is not installed in this server. Use the Add Desicord button above the server selector first.";
-      saveButton.disabled = true;
-      return;
-    }
-    saveButton.disabled = false;
-    status.textContent = "Loading this server's saved settings…";
-    try {
-      const response = await fetch("/api/guilds/" + encodeURIComponent(serverSelect.value) + "/config", {
-        credentials: "same-origin"
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not load settings");
-      const s = data.settings;
-      addOptions("welcome-channel", data.channels, s.welcome.channel_id, "Choose welcome channel");
-      addOptions("goodbye-channel", data.channels, s.goodbye.channel_id, "Choose goodbye channel");
-      addOptions("logging-channel", data.channels, s.logging.channel_id, "Choose log channel");
-      addOptions("level-channel", data.channels, s.leveling.level_up_channel_id, "Use current message channel");
-      addOptions("autorole-role", data.roles, s.autorole.role_id, "Choose role to assign");
-      setCheck("welcome-enabled", s.welcome.enabled);
-      setValue("welcome-message", s.welcome.message);
-      setCheck("goodbye-enabled", s.goodbye.enabled);
-      setValue("goodbye-message", s.goodbye.message);
-      setCheck("autorole-enabled", s.autorole.enabled);
-      setCheck("automod-enabled", s.automod.enabled);
-      setCheck("automod-invites", s.automod.invite_filter);
-      setValue("automod-words", (s.automod.blocked_words || []).join(", "));
-      setValue("automod-limit", s.automod.spam_limit);
-      setValue("automod-window", s.automod.spam_window);
-      setValue("automod-timeout", s.automod.timeout_minutes);
-      setCheck("logging-enabled", s.logging.enabled);
-      setCheck("logging-members", s.logging.member_events);
-      setCheck("logging-messages", s.logging.message_events);
-      setValue("level-message", s.leveling.level_up_message);
-      status.textContent = "Loaded saved settings for " + data.guild_name + ".";
-      loaded = true;
-    } catch (error) {
-      status.textContent = "Settings unavailable: " + error.message;
-    }
-  }
-  serverSelect.addEventListener("change", loadConfig);
-  saveButton.addEventListener("click", async () => {
-    if (!loaded || !serverSelect.value) return;
-    saveButton.disabled = true;
-    status.textContent = "Saving settings…";
-    const payload = {
-      welcome: { enabled: byId("welcome-enabled").checked, channel_id: byId("welcome-channel").value, message: byId("welcome-message").value },
-      goodbye: { enabled: byId("goodbye-enabled").checked, channel_id: byId("goodbye-channel").value, message: byId("goodbye-message").value },
-      autorole: { enabled: byId("autorole-enabled").checked, role_id: byId("autorole-role").value },
-      automod: { enabled: byId("automod-enabled").checked, invite_filter: byId("automod-invites").checked,
-        blocked_words: byId("automod-words").value.split(",").map(x => x.trim()).filter(Boolean),
-        spam_limit: Number(byId("automod-limit").value), spam_window: Number(byId("automod-window").value),
-        timeout_minutes: Number(byId("automod-timeout").value) },
-      logging: { enabled: byId("logging-enabled").checked, channel_id: byId("logging-channel").value,
-        member_events: byId("logging-members").checked, message_events: byId("logging-messages").checked },
-      leveling: { level_up_channel_id: byId("level-channel").value, level_up_message: byId("level-message").value }
-    };
-    try {
-      const response = await fetch("/api/guilds/" + encodeURIComponent(serverSelect.value) + "/config", {
-        method: "PUT", credentials: "same-origin",
-        headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Save failed");
-      status.textContent = "Saved. Desicord will use these settings for this server.";
-      loaded = true;
-    } catch (error) {
-      status.textContent = "Could not save: " + error.message;
-    } finally {
-      saveButton.disabled = false;
-    }
-  });
-  const observer = new MutationObserver(() => { if (serverSelect.value) loadConfig(); });
-  observer.observe(serverSelect, { childList: true });
-  if (serverSelect.value) loadConfig();
+ const server=document.getElementById("selected-server"),status=document.getElementById("config-status"),save=document.getElementById("save-server-config");
+ if(!server||!status||!save)return;let loaded=false,bannerUrl="";
+ const el=id=>document.getElementById(id);
+ const endpoint=()=>"/api/guilds/"+encodeURIComponent(server.value)+"/config";
+ const bannerEndpoint=()=>"/api/guilds/"+encodeURIComponent(server.value)+"/event-banner";
+ const message=(s,error=false)=>{status.textContent=s;status.classList.toggle("error",error)};
+ const bannerMessage=(s,error=false)=>{el("welcome-banner-status").textContent=s;el("welcome-banner-status").style.color=error?"#ffd1d1":""};
+ function fillChannels(id,channels,selected){const select=el(id);select.replaceChildren();const first=document.createElement("option");first.value="";first.textContent="Choose a channel";select.append(first);for(const c of channels){const o=document.createElement("option");o.value=c.id;o.textContent="#"+c.name+(c.can_send===false?" — bot cannot send here":"");o.disabled=c.can_send===false;select.append(o)}select.value=selected||"";}
+ function setBanner(url){if(bannerUrl)URL.revokeObjectURL(bannerUrl);bannerUrl=url||"";const preview=el("welcome-banner-preview");preview.hidden=!bannerUrl;if(bannerUrl)preview.src=bannerUrl;}
+ async function loadBanner(){setBanner("");try{const r=await fetch(bannerEndpoint(),{credentials:"same-origin"});if(!r.ok)throw Error();setBanner(URL.createObjectURL(await r.blob()));bannerMessage("Custom banner is active for welcome and goodbye messages.");}catch(_){bannerMessage("No custom banner. Desicord will send text-only messages.");}}
+ async function load(){loaded=false;if(!server.value)return;const opt=server.options[server.selectedIndex];if(opt?.dataset.botInstalled==="false"){message("Desicord is not installed in this server. Add the bot first.",true);save.disabled=true;return;}save.disabled=true;message("Loading this server's saved settings…");try{const r=await fetch(endpoint(),{credentials:"same-origin"}),d=await r.json();if(!r.ok)throw Error(d.error||"Could not load settings");fillChannels("welcome-channel",d.channels,d.settings.welcome.channel_id);fillChannels("goodbye-channel",d.channels,d.settings.goodbye.channel_id);el("welcome-enabled").checked=!!d.settings.welcome.enabled;el("goodbye-enabled").checked=!!d.settings.goodbye.enabled;el("welcome-message").value=d.settings.welcome.message||"";el("goodbye-message").value=d.settings.goodbye.message||"";loaded=true;save.disabled=false;message("Loaded saved settings for "+d.guild_name+".");await loadBanner();}catch(e){message("Could not load settings: "+e.message,true)}}
+ server.addEventListener("change",load);new MutationObserver(load).observe(server,{childList:true});
+ save.addEventListener("click",async()=>{if(!loaded||!server.value)return;save.disabled=true;message("Saving settings to the bot…");try{const body={welcome:{enabled:el("welcome-enabled").checked,channel_id:el("welcome-channel").value,message:el("welcome-message").value},goodbye:{enabled:el("goodbye-enabled").checked,channel_id:el("goodbye-channel").value,message:el("goodbye-message").value}};const r=await fetch(endpoint(),{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}),d=await r.json();if(!r.ok)throw Error(d.error||"Save failed");message("Saved. Desicord will use these Welcome & Goodbye settings in this server.");}catch(e){message("Could not save: "+e.message,true)}finally{save.disabled=false}});
+ el("welcome-banner-file").addEventListener("change",async()=>{const file=el("welcome-banner-file").files[0];if(!file||!server.value)return;if(file.size>4*1024*1024){bannerMessage("Image must be 4 MB or smaller.",true);return;}const form=new FormData();form.append("banner",file);bannerMessage("Uploading and processing banner…");try{const r=await fetch(bannerEndpoint(),{method:"POST",credentials:"same-origin",body:form}),d=await r.json();if(!r.ok)throw Error(d.error||"Upload failed");await loadBanner();bannerMessage("Banner saved and active.");}catch(e){bannerMessage("Could not upload banner: "+e.message,true)}finally{el("welcome-banner-file").value="";}});
+ el("welcome-banner-clear").addEventListener("click",async()=>{if(!server.value)return;try{const r=await fetch(bannerEndpoint(),{method:"DELETE",credentials:"same-origin"}),d=await r.json();if(!r.ok)throw Error(d.error||"Could not clear banner");setBanner("");bannerMessage("Custom banner removed. Text-only messages will be sent.");}catch(e){bannerMessage(e.message,true)}});
+ if(server.value)load();
 })();

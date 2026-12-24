@@ -1,135 +1,20 @@
 (() => {
-  const app = document.querySelector(".app");
-  const gate = document.getElementById("auth-gate");
-  const message = document.getElementById("auth-message");
-  const serverSelect = document.querySelector(".server select");
-  const userLabel = document.getElementById("dashboard-user");
-  const loginButton = document.getElementById("discord-login");
-  const logoutButton = document.getElementById("discord-logout");
-  const botStatus = document.getElementById("bot-status");
-  const botStatusDetail = document.getElementById("bot-status-detail");
-  const memberCount = document.getElementById("member-count");
-  const memberCountDetail = document.getElementById("member-count-detail");
-  const roleCount = document.getElementById("role-count");
-  const channelCount = document.getElementById("channel-count");
-  const serverInstallLink = document.createElement("a");
-  serverInstallLink.textContent = "Add Desicord to this server";
-  serverInstallLink.target = "_blank";
-  serverInstallLink.rel = "noopener noreferrer";
-  serverInstallLink.className = "btn";
-  serverInstallLink.style.display = "none";
-  serverInstallLink.style.marginTop = "10px";
-  document.querySelector(".server")?.append(serverInstallLink);
-
-  function selectedServerHasBot() {
-    const option = serverSelect.options[serverSelect.selectedIndex];
-    return Boolean(option && option.dataset.botInstalled === "true");
-  }
-  function updateInstallLink() {
-    const option = serverSelect.options[serverSelect.selectedIndex];
-    const installed = selectedServerHasBot();
-    serverInstallLink.style.display = option && !installed ? "block" : "none";
-    if (option && !installed) {
-      serverInstallLink.href = "https://discord.com/oauth2/authorize?client_id=1492496068766732431&permissions=1101927640134&scope=bot%20applications.commands&guild_id=" +
-        encodeURIComponent(option.value) + "&disable_guild_select=true";
-    }
-  }
-
-  const showError = (text) => { message.textContent = text; message.hidden = false; };
-  const loginUrl = "/login";
-
-  loginButton.addEventListener("click", () => { window.location.href = loginUrl; });
-  serverSelect.addEventListener("change", loadSelectedServer);
-
-  async function loadSelectedServer() {
-    const guildId = serverSelect.value;
-    if (!guildId) return;
-    updateInstallLink();
-    if (!selectedServerHasBot()) {
-      botStatus.textContent = "Not installed";
-      botStatusDetail.textContent = "Add Desicord to this server to enable its dashboard controls.";
-      memberCount.textContent = "—";
-      memberCountDetail.textContent = "Bot is not a member of this server yet";
-      roleCount.textContent = "—";
-      channelCount.textContent = "Text channels: unavailable";
-      return;
-    }
-    botStatus.textContent = "Checking…";
-    memberCount.textContent = "—";
-    roleCount.textContent = "—";
-    channelCount.textContent = "Text channels: —";
-    try {
-      const response = await fetch("/api/guilds/" + encodeURIComponent(guildId) + "/overview", {
-        credentials: "same-origin"
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || "server_overview_failed");
-      }
-      botStatus.textContent = data.bot_connected ? "Online" : "Offline";
-      botStatusDetail.textContent = "Connected to the selected server";
-      memberCount.textContent = Number.isInteger(data.member_count)
-        ? data.member_count.toLocaleString()
-        : "Unavailable";
-      memberCountDetail.textContent = "Live count reported by Discord";
-      roleCount.textContent = Number.isInteger(data.role_count) ? data.role_count.toLocaleString() : "—";
-      channelCount.textContent = "Text channels: " +
-        (Number.isInteger(data.text_channel_count) ? data.text_channel_count.toLocaleString() : "—");
-    } catch (error) {
-      botStatus.textContent = "Unavailable";
-      botStatusDetail.textContent = "Could not verify this server";
-      memberCount.textContent = "—";
-      memberCountDetail.textContent = "Server statistics could not be loaded";
-    }
-  }
-  logoutButton.addEventListener("click", async () => {
-    await fetch("/logout", { method: "POST", credentials: "same-origin" });
-    window.location.reload();
-  });
-
-  async function start() {
-    try {
-      const meResponse = await fetch("/api/me", { credentials: "same-origin" });
-      if (!meResponse.ok) {
-        gate.hidden = false;
-        return;
-      }
-      const me = await meResponse.json();
-      if (!me.authenticated) {
-        gate.hidden = false;
-        return;
-      }
-      const guildResponse = await fetch("/api/guilds", { credentials: "same-origin" });
-      if (!guildResponse.ok) {
-        gate.hidden = false;
-        showError("Your Discord session expired. Please sign in again.");
-        return;
-      }
-      const data = await guildResponse.json();
-      serverSelect.replaceChildren();
-      if (!data.guilds.length) {
-        const option = document.createElement("option");
-        option.textContent = "No manageable servers with Desicord installed";
-        option.value = "";
-        serverSelect.append(option);
-      } else {
-        for (const guild of data.guilds) {
-          const option = document.createElement("option");
-            option.value = guild.id;
-          option.dataset.botInstalled = String(Boolean(guild.bot_installed));
-          option.textContent = guild.name + (guild.bot_installed ? "" : " — Add Desicord");
-          serverSelect.append(option);
-        }
-      }
-      userLabel.textContent = me.user.username;
-      updateInstallLink();
-      gate.hidden = true;
-      app.classList.add("ready");
-      if (serverSelect.value) await loadSelectedServer();
-    } catch (error) {
-      gate.hidden = false;
-      showError("Could not reach the dashboard backend. Please try again later.");
-    }
-  }
-  start();
+ const app=document.querySelector(".app"),gate=document.getElementById("auth-gate"),message=document.getElementById("auth-message"),server=document.getElementById("selected-server"),user=document.getElementById("dashboard-user");
+ const avatar=document.getElementById("dashboard-avatar"),cards=document.getElementById("server-cards"),serverCount=document.getElementById("server-count");
+ const login=document.getElementById("discord-login"),logout=document.getElementById("discord-logout"),installSlot=document.getElementById("install-slot");
+ const install=document.createElement("a");install.className="btn";install.textContent="Add Desicord to this server";install.target="_blank";install.rel="noopener noreferrer";install.hidden=true;installSlot.append(install);
+ const showError=s=>{message.textContent=s;message.hidden=false};
+ login.addEventListener("click",()=>location.href="/login");
+ logout.addEventListener("click",async()=>{await fetch("/logout",{method:"POST",credentials:"same-origin"});location.reload()});
+ function updateInstall(){const o=server.options[server.selectedIndex],needed=o&&o.dataset.botInstalled==="false";install.hidden=!needed;if(needed)install.href="https://discord.com/oauth2/authorize?client_id=1492496068766732431&permissions=1101927640134&scope=bot%20applications.commands&guild_id="+encodeURIComponent(o.value)+"&disable_guild_select=true";}
+ function setPage(id){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));document.getElementById("crumb").textContent=id==="rules-page"?"Rules Builder":"Welcome & Goodbye";}
+ document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.page)));
+ async function start(){try{const mr=await fetch("/api/me",{credentials:"same-origin"});if(!mr.ok){gate.hidden=false;return}const me=await mr.json();if(!me.authenticated){gate.hidden=false;return}const gr=await fetch("/api/guilds",{credentials:"same-origin"});if(!gr.ok)throw Error("Discord session expired. Sign in again.");const data=await gr.json();server.replaceChildren();for(const g of data.guilds||[]){const o=document.createElement("option");o.value=g.id;o.dataset.botInstalled=String(!!g.bot_installed);o.textContent=g.name+(g.bot_installed?"":" — Add Desicord");server.append(o)}if(!server.options.length){const o=document.createElement("option");o.value="";o.textContent="No manageable servers found";server.append(o)}user.textContent=me.user.global_name||me.user.username;
+ if(me.user.avatar){const ext=me.user.avatar.startsWith("a_")?"gif":"png";avatar.src="https://cdn.discordapp.com/avatars/"+encodeURIComponent(me.user.id)+"/"+encodeURIComponent(me.user.avatar)+"."+ext+"?size=96";avatar.hidden=false;}
+ updateInstall();server.addEventListener("change",updateInstall);
+ const guilds=data.guilds||[];serverCount.textContent=guilds.length+" servers";cards.replaceChildren();
+ if(!guilds.length){cards.textContent="No servers with Manage Server or Administrator permission were found on this Discord account.";}
+ for(const g of guilds){const card=document.createElement("article");card.className="server-card";const icon=g.icon?document.createElement("img"):document.createElement("div");if(g.icon){icon.src="https://cdn.discordapp.com/icons/"+encodeURIComponent(g.id)+"/"+encodeURIComponent(g.icon)+".png?size=96";icon.alt="";}else{icon.className="server-icon-fallback";icon.textContent=(g.name||"D").slice(0,1).toUpperCase();}const info=document.createElement("div");info.className="server-card-info";const name=document.createElement("strong");name.textContent=g.name;const state=document.createElement("small");state.textContent=g.bot_installed?"Desicord installed":"Not installed";info.append(name,state);const action=document.createElement("button");action.className="btn "+(g.bot_installed?"primary":"");action.textContent=g.bot_installed?"Configure":"Invite";action.addEventListener("click",()=>{server.value=g.id;server.dispatchEvent(new Event("change"));if(g.bot_installed){document.getElementById("welcome-page").scrollIntoView({behavior:"smooth",block:"start"});}else{updateInstall();window.open(install.href,"_blank","noopener,noreferrer");}});card.append(icon,info,action);cards.append(card);}
+ gate.hidden=true;app.classList.add("ready");}catch(e){gate.hidden=false;showError(e.message||"Could not connect to the dashboard backend.")}}
+ start();
 })();
