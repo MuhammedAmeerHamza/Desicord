@@ -14,7 +14,7 @@ import aiohttp
 import discord
 from aiohttp import web
 
-from dashboard_features import get_settings, save_settings, list_cases
+from dashboard_features import (get_settings, save_settings, list_cases,\n                                get_event_banner, save_event_banner, clear_event_banner)
 from rules_manager import (
     RULE_TEMPLATES, get_rules_config, save_rules_config, save_banner, get_banner, clear_banner,
     publish_rules, remove_published_rules,
@@ -539,6 +539,44 @@ async def delete_guild_rules_banner(request: web.Request) -> web.Response:
     return web.json_response({"ok": True, "banner_custom": False})
 
 
+async def get_guild_event_banner(request: web.Request) -> web.Response:
+    _, guild, error = await _authorized_guild_request(request)
+    if error:
+        return error
+    banner = get_event_banner(guild.id)
+    if not banner:
+        return web.json_response({"error": "no_custom_banner"}, status=404)
+    return web.Response(body=banner, content_type="image/png",
+                        headers={"Cache-Control": "no-store"})
+
+
+async def upload_guild_event_banner(request: web.Request) -> web.Response:
+    _, guild, error = await _authorized_guild_request(request)
+    if error:
+        return error
+    try:
+        form = await request.post()
+        field = form.get("banner")
+        if not isinstance(field, web.FileField):
+            return web.json_response({"error": "Choose a PNG, JPG or WEBP banner."}, status=400)
+        data = field.file.read()
+        save_event_banner(guild.id, data)
+    except ValueError as exc:
+        return web.json_response({"error": str(exc)}, status=400)
+    except Exception:
+        log.exception("Welcome/goodbye banner upload failed for guild %s.", guild.id)
+        return web.json_response({"error": "The banner could not be processed."}, status=400)
+    return web.json_response({"ok": True})
+
+
+async def delete_guild_event_banner(request: web.Request) -> web.Response:
+    _, guild, error = await _authorized_guild_request(request)
+    if error:
+        return error
+    clear_event_banner(guild.id)
+    return web.json_response({"ok": True})
+
+
 async def guild_cases(request: web.Request) -> web.Response:
     _, guild, error = await _authorized_guild_request(request)
     if error:
@@ -574,6 +612,9 @@ def create_dashboard_app(bot) -> web.Application:
     app.router.add_get("/api/guilds/{guild_id}/overview", guild_overview)
     app.router.add_get("/api/guilds/{guild_id}/config", guild_config)
     app.router.add_put("/api/guilds/{guild_id}/config", update_guild_config)
+    app.router.add_get("/api/guilds/{guild_id}/event-banner", get_guild_event_banner)
+    app.router.add_post("/api/guilds/{guild_id}/event-banner", upload_guild_event_banner)
+    app.router.add_delete("/api/guilds/{guild_id}/event-banner", delete_guild_event_banner)
     app.router.add_get("/api/guilds/{guild_id}/cases", guild_cases)
     app.router.add_get("/api/guilds/{guild_id}/rules", guild_rules_config)
     app.router.add_put("/api/guilds/{guild_id}/rules", update_guild_rules)
