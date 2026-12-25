@@ -21,6 +21,7 @@ from comedy_bank import pick_chai_joke, pick_friend_roast
 from leveling import award_message_xp, get_leaderboard, get_rank, is_enabled, set_enabled
 from dashboard_server import start_dashboard
 from dashboard_features import setup as setup_dashboard_features, get_settings
+from voting import setup as setup_voting
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(name)s | %(message)s")
@@ -54,6 +55,7 @@ active_guesses: dict[tuple[int, int], int] = {}
 class Desicord(commands.Bot):
     async def setup_hook(self) -> None:
         await setup_dashboard_features(self)
+        setup_voting(self)
         try:
             synced = await self.tree.sync()
             log.info("Synced %s global application commands.", len(synced))
@@ -100,6 +102,11 @@ async def help_command(interaction: discord.Interaction) -> None:
     embed.add_field(name="/rank [member]", value="View your or another member's level and XP.", inline=False)
     embed.add_field(name="/leaderboard", value="See this server's top 10 members by XP.", inline=False)
     embed.add_field(name="/level-settings <enabled>", value="Admins: enable or disable server leveling.", inline=False)
+    embed.add_field(name="/vote", value="Vote for Desicord on Top.gg and earn points.", inline=False)
+    embed.add_field(name="/votes", value="View your verified votes and points.", inline=False)
+    embed.add_field(name="/vote-rewards", value="Learn about voting rewards.", inline=False)
+    embed.add_field(name="/vote-leaderboard", value="See the global Top.gg voter leaderboard.", inline=False)
+    embed.add_field(name="/vote-role", value="Admins: configure this server's voter role reward.", inline=False)
     embed.set_footer(text="Keep it friendly. Respect everyone in the server.")
     await interaction.response.send_message(embed=embed)
 
