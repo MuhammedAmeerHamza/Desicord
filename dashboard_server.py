@@ -14,6 +14,8 @@ import aiohttp
 import discord
 from aiohttp import web
 
+from voting import topgg_webhook
+
 from dashboard_features import (get_settings, save_settings, list_cases,
                                 get_event_banner, save_event_banner, clear_event_banner)
 from rules_manager import (
@@ -606,6 +608,7 @@ def create_dashboard_app(bot) -> web.Application:
     app.router.add_get("/dashboard/config.js", lambda request: web.FileResponse(DASHBOARD_DIR / "config.js"))
     app.router.add_get("/dashboard/rules.js", lambda request: web.FileResponse(DASHBOARD_DIR / "rules.js"))
     app.router.add_get("/api/health", health)
+    app.router.add_post("/api/topgg/webhook", topgg_webhook)
     app.router.add_get("/login", login)
     app.router.add_get("/auth/callback", oauth_callback)
     app.router.add_get("/api/me", me)
