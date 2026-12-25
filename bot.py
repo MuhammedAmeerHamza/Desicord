@@ -17,6 +17,7 @@ from discord.ext import commands
 from dotenv import load_dotenv
 
 from meme_center import (MemeSettingsView, MemeFeedView, FavoritesView, fetch_meme, build_meme_embed, record_seen, load_preferences, list_favorites, remove_favorite)
+from comedy_bank import pick_chai_joke, pick_friend_roast
 from leveling import award_message_xp, get_leaderboard, get_rank, is_enabled, set_enabled
 from dashboard_server import start_dashboard
 from dashboard_features import setup as setup_dashboard_features, get_settings
@@ -34,21 +35,6 @@ JOKES = [
     "Teacher: Late kyun aaye?\nStudent: Sir, khwab mein school aa gaya tha. Uth kar laga attendance lag chuki hai. 😅",
     "Dost: Tera future bright hai.\nMe: Haan, bas present ka bulb fused hai. 💡",
     "Ammi: Mehmaan aa rahe hain, tameez se rehna.\nMe: Theek hai.\nAmmi: Aur Wi-Fi ka password kisi ko mat dena. 😂",
-]
-
-CHAI_LINES = [
-    "Chai ready hai! ☕ Biscuit apna khud le kar aana, budget tight hai. 😂",
-    "Pakistan mein chai sirf drink nahi, har maslay ka emergency solution hai. 🇵🇰",
-    "Pehle chai, phir faisla. Warna faisla bhi neend mein ho sakta hai. 😴",
-    "Ek cup chai aur thori si gossip — bas weekend complete. ☕",
-]
-
-ROASTS = [
-    "Teri loading dekh kar 2G bhi apne aap ko fast samajhne laga. 💀",
-    "Bhai tera plan itna secret hai ke tujhe khud bhi nahi pata. 😂",
-    "Tu group ka notification hai: aata bohat hai, kaam kabhi kabhi. 😭",
-    "Teri timing Pakistani traffic jaisi hai — prediction mushkil. 🚗",
-    "Bhai tu legend hai... bas category abhi decide nahi hui. 🏆",
 ]
 
 TRIVIA = [
@@ -279,7 +265,7 @@ async def meme_remove_favorite(interaction: discord.Interaction, post_url: str) 
 
 @bot.tree.command(name="chai", description="Serve a cup of Pakistani chai humour.")
 async def chai(interaction: discord.Interaction) -> None:
-    await interaction.response.send_message(random.choice(CHAI_LINES))
+    await interaction.response.send_message(pick_chai_joke())
 
 
 @bot.tree.command(name="roast", description="Give a member a friendly, light-hearted roast.")
@@ -287,7 +273,7 @@ async def chai(interaction: discord.Interaction) -> None:
 async def roast(interaction: discord.Interaction, member: discord.Member | None = None) -> None:
     target = member or interaction.user
     await interaction.response.send_message(
-        f"🔥 **{discord.utils.escape_markdown(target.display_name)}**, {random.choice(ROASTS)}"
+        f"🔥 **{discord.utils.escape_markdown(target.display_name)}**, {pick_friend_roast()}"
     )
 
 
