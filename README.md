@@ -22,7 +22,8 @@
 - **Leveling:** members earn 15–25 XP from eligible messages, with a 60-second per-member cooldown, persistent per-server XP, level-up announcements and a top-10 leaderboard.
 - **Top.gg voting rewards:** verified Top.gg v1 votes award 10 global points per vote credit, with duplicate-delivery protection, personal vote stats, a global voter leaderboard and optional per-server role rewards.
 - **Server controls:** admins can enable or disable leveling with `/level-settings`.
-- **Control Center:** `/desicord` opens an interactive server panel with Gaming, Education, Workplace, General Community and Creator profiles, feature availability, settings, roadmap and release history.
+- **Control Center:** `/desicord` opens an interactive server panel with community profiles, feature availability, settings, roadmap and release history.
+- **Automatic Server Builder:** `/server-templates` (also available from the Control Center) offers 13 templates including Gaming, Education, Workplace, Anime, Creator, Music, Software & Development, Business, Social, Support, Events, Esports and Art. It previews and creates roles, categories, text/voice/announcement channels and permission overwrites. Owner/Administrator only; the bot must have Manage Roles and Manage Channels. Existing matching objects are skipped rather than duplicated.
 - **Rules Builder:** dashboard users with Manage Server or Administrator can choose from three rules templates, edit the wording, preview the rules card, upload a custom banner or use Desicord's generated banner, then publish and pin one rules message. Replacing rules removes the previous Desicord rules post; removing the published post is also available.
 - **Server-specific preferences:** Meme Center selections are saved separately for each Discord server using SQLite.
 - **Slash commands:** commands are available through Discord's application-command interface.
@@ -31,7 +32,7 @@
 
 | Command | What it does | Who can use it |
 | --- | --- | --- |
-| `/desicord` | Opens the interactive Control Center and lets admins choose a community profile. | Everyone; Manage Server to change the profile/settings |
+| `/desicord` | Opens the interactive Control Center and lets admins choose a community profile or open Server Templates. | Everyone; server owner/Administrator for template creation |\n| `/server-templates` | Opens the visual template builder; preview and create roles, categories, channels and permission layouts. | Server owner or Administrator only |
 | `/roadmap` | Shows project milestone progress. | Everyone |
 | `/changelog` | Shows published releases and unreleased work. | Everyone |
 | `/about` | Shows current version and project information. | Everyone |
@@ -135,7 +136,7 @@ Run `/desicord` in a server to open the interactive Control Center. Server manag
 
 The roadmap percentage is calculated from the eight milestones listed in `control_center.py`; it is a project milestone measure, not Top.gg vote growth, bot uptime or server membership growth. The published version comes from the GitHub release tag and is not incremented for untagged commits.
 
-## Dashboard and server management
+## Automatic Server Builder\n\nChoose from 13 starting layouts: Gaming, Education & Study, Workplace & Team, Anime & Manga, Creator & Streamer, Music, Software & Development, Business & Startup, Social & Friendship, Support & Helpdesk, Events & Clubs, Esports & Tournaments, and Art & Design. The Software & Development layout includes dedicated discussion areas for software, bot, API and game development, releases, roadmaps, bug reports, feature requests, testing and maintainer coordination.\n\nThe builder lets an authorised server owner or Administrator choose public, private or invite-only access and clean, emoji/separator or Unicode-styled naming. It previews the plan before creation. The build engine creates template roles, categories, text channels, voice channels, announcement channels where available, and channel permission overwrites. It never grants the Discord Administrator permission to a generated role. Existing matching roles/channels are skipped to reduce duplicates. The original command channel is preserved by default; deleting it is an explicit optional action. Discord permissions and role hierarchy still apply, and partial API failures are reported rather than hidden.\n\n**Command note:** Discord does not allow a top-level slash command to be both a directly runnable `/desicord` command and a parent command with nested subcommands. To preserve the existing `/desicord` Control Center, the builder is exposed as `/server-templates` and as a button inside `/desicord`.\n\n## Dashboard and server management
 
 The dashboard backend runs in the same `aiohttp` event loop as the Discord bot and is served at `/dashboard`. It uses Discord OAuth2 scopes `identify` and `guilds`; each guild-specific API request re-checks the signed-in user's Administrator or Manage Server permission and verifies that Desicord is present in that guild.
 
