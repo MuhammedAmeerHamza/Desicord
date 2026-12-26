@@ -76,7 +76,7 @@ def set_profile(guild_id, profile):
 
 def roadmap_progress():
  done=sum(status=="Complete" for _,status,_ in ROADMAP)
- return done,len(ROADMAP),round(done*100/len(ROADMAP))
+ return done,len(ROADMAP),int(done*100/len(ROADMAP)+0.5)
 
 def _embed(title, description="", guild=None):
  e=discord.Embed(title=title,description=description,colour=discord.Colour.from_rgb(35,139,85))
