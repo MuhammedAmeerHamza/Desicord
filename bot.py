@@ -22,6 +22,7 @@ from leveling import award_message_xp, get_leaderboard, get_rank, is_enabled, se
 from dashboard_server import start_dashboard
 from dashboard_features import setup as setup_dashboard_features, get_settings
 from voting import setup as setup_voting
+from control_center import setup as setup_control_center
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(name)s | %(message)s")
@@ -56,6 +57,7 @@ class Desicord(commands.Bot):
     async def setup_hook(self) -> None:
         await setup_dashboard_features(self)
         setup_voting(self)
+        setup_control_center(self)
         try:
             synced = await self.tree.sync()
             log.info("Synced %s global application commands.", len(synced))
