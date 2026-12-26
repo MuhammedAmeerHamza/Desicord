@@ -30,9 +30,9 @@ class ControlCenterTests(unittest.TestCase):
 
     def test_roadmap_progress_is_derived_from_milestones(self):
         completed, total, percentage = control_center.roadmap_progress()
-        self.assertEqual(completed, 5)
-        self.assertEqual(total, 8)
-        self.assertEqual(percentage, 63)
+        self.assertEqual(completed, 6)
+        self.assertEqual(total, 9)
+        self.assertEqual(percentage, 67)
 
 
 if __name__ == "__main__":
