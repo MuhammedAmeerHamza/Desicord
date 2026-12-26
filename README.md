@@ -22,6 +22,7 @@
 - **Leveling:** members earn 15–25 XP from eligible messages, with a 60-second per-member cooldown, persistent per-server XP, level-up announcements and a top-10 leaderboard.
 - **Top.gg voting rewards:** verified Top.gg v1 votes award 10 global points per vote credit, with duplicate-delivery protection, personal vote stats, a global voter leaderboard and optional per-server role rewards.
 - **Server controls:** admins can enable or disable leveling with `/level-settings`.
+- **Control Center:** `/desicord` opens an interactive server panel with Gaming, Education, Workplace, General Community and Creator profiles, feature availability, settings, roadmap and release history.
 - **Rules Builder:** dashboard users with Manage Server or Administrator can choose from three rules templates, edit the wording, preview the rules card, upload a custom banner or use Desicord's generated banner, then publish and pin one rules message. Replacing rules removes the previous Desicord rules post; removing the published post is also available.
 - **Server-specific preferences:** Meme Center selections are saved separately for each Discord server using SQLite.
 - **Slash commands:** commands are available through Discord's application-command interface.
@@ -30,6 +31,10 @@
 
 | Command | What it does | Who can use it |
 | --- | --- | --- |
+| `/desicord` | Opens the interactive Control Center and lets admins choose a community profile. | Everyone; Manage Server to change the profile/settings |
+| `/roadmap` | Shows project milestone progress. | Everyone |
+| `/changelog` | Shows published releases and unreleased work. | Everyone |
+| `/about` | Shows current version and project information. | Everyone |
 | `/help` | Shows Desicord's command guide. | Everyone |
 | `/joke` | Sends a random Pakistani/desi joke. | Everyone |
 | `/meme` | Fetches a non-NSFW image meme using the server's saved Meme Center preferences. Use it inside a server. | Everyone |
@@ -124,6 +129,12 @@ Never commit your real `.env` file or share your token.
 python bot.py
 ```
 
+## In-Discord Control Center
+
+Run `/desicord` in a server to open the interactive Control Center. Server managers can select a community profile: Gaming, Education and Study, Workplace and Team, General Community, or Creator and Fan Community. The panel provides Overview, Features, Roadmap, Changelog and Settings sections. The selected profile is stored per server in SQLite. The current panel can toggle member leveling; Meme Center preferences remain available through `/meme-settings`. Features marked Planned are ideas for future releases and are not active functionality.
+
+The roadmap percentage is calculated from the eight milestones listed in `control_center.py`; it is a project milestone measure, not Top.gg vote growth, bot uptime or server membership growth. The published version comes from the GitHub release tag and is not incremented for untagged commits.
+
 ## Dashboard and server management
 
 The dashboard backend runs in the same `aiohttp` event loop as the Discord bot and is served at `/dashboard`. It uses Discord OAuth2 scopes `identify` and `guilds`; each guild-specific API request re-checks the signed-in user's Administrator or Manage Server permission and verifies that Desicord is present in that guild.
@@ -165,6 +176,7 @@ Desicord syncs global slash commands on startup. Discord can take a little while
 ```text
 Desicord/
 ├── bot.py
+├── control_center.py
 ├── meme_center.py
 ├── leveling.py
 ├── requirements.txt
