@@ -23,6 +23,7 @@ from dashboard_server import start_dashboard
 from dashboard_features import setup as setup_dashboard_features, get_settings
 from voting import setup as setup_voting
 from control_center import setup as setup_control_center
+from server_templates import setup as setup_server_templates
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(name)s | %(message)s")
@@ -58,6 +59,7 @@ class Desicord(commands.Bot):
         await setup_dashboard_features(self)
         setup_voting(self)
         setup_control_center(self)
+        setup_server_templates(self)
         try:
             synced = await self.tree.sync()
             log.info("Synced %s global application commands.", len(synced))
@@ -91,6 +93,7 @@ async def help_command(interaction: discord.Interaction) -> None:
                           description="A little desi masti for your server!",
                           color=discord.Color.green())
     embed.add_field(name="/desicord", value="Open the interactive community Control Center.", inline=False)
+    embed.add_field(name="/server-templates", value="Build categories, channels, roles and permissions from a community template.", inline=False)
     embed.add_field(name="/roadmap", value="View Desicord development progress.", inline=False)
     embed.add_field(name="/changelog", value="View published releases.", inline=False)
     embed.add_field(name="/about", value="View Desicord version and project information.", inline=False)
