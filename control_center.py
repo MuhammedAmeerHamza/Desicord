@@ -7,6 +7,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 from leveling import is_enabled, set_enabled
+from server_templates import TemplateBuilderView
 
 DB_PATH = Path(os.getenv("DESICORD_DB_PATH", "desicord.db"))
 CURRENT_VERSION = "v0.1.0"
@@ -53,7 +54,8 @@ ROADMAP = [
  ("Leveling and engagement", "Complete", "Persistent XP, ranks and server leaderboard."),
  ("Top.gg voting rewards", "Complete", "Verified votes, points and voter roles."),
  ("Core server management", "Complete", "Welcome/goodbye, rules, AutoMod and moderation tools."),
- ("Unified Control Center", "In progress", "One guided interface for server setup and feature navigation."),
+ ("Unified Control Center", "Complete", "Interactive Control Center with roadmap, changelog and settings."),
+ ("Automatic Server Builder", "In progress", "12+ templates create roles, categories, channels and permission overwrites."),
  ("Education toolkit", "Planned", "Timetables, study sessions, homework and quizzes."),
  ("Workplace toolkit", "Planned", "Meeting scheduling, RSVP, tasks and team reminders.")]
 
@@ -118,7 +120,7 @@ def _roadmap(guild):
 def _changelog(guild):
  e=_embed("DESICORD  /  RELEASE HISTORY","Published versions and current unreleased work.",guild)
  e.add_field(name="v0.1.0  ·  Initial public development release",value="Pakistani/desi humour, Meme Center, trivia, guessing games, XP leveling and slash commands.",inline=False)
- e.add_field(name="Unreleased  ·  Current development",value="Top.gg verified voting rewards, voter points and roles; unified Control Center and community profiles.",inline=False)
+ e.add_field(name="Unreleased  ·  Current development",value="Automatic Server Builder with community templates, role/channel creation and permission layouts.",inline=False)
  e.set_footer(text="Only published GitHub releases count as numbered versions.")
  return e
 
@@ -172,6 +174,14 @@ class ControlCenterView(discord.ui.View):
  @discord.ui.button(label="Settings",style=discord.ButtonStyle.success,row=1)
  async def settings_button(self,interaction,button):
   await self._show(interaction,_settings(self.guild,self.profile))
+ @discord.ui.button(label="Server Templates",style=discord.ButtonStyle.success,emoji="🧱",row=2)
+ async def templates_button(self,interaction,button):
+  if not interaction.guild or interaction.guild.id!=self.guild.id:
+   await interaction.response.send_message("This panel belongs to another server.",ephemeral=True); return
+  if interaction.guild.owner_id!=interaction.user.id and not interaction.user.guild_permissions.administrator:
+   await interaction.response.send_message("Only the server owner or an administrator can build a server template.",ephemeral=True); return
+  view=TemplateBuilderView(interaction.guild,interaction.user.id,interaction.guild.me)
+  await interaction.response.send_message(embed=view.build_embed(),view=view,ephemeral=True)
  @discord.ui.button(label="Toggle leveling",style=discord.ButtonStyle.secondary,row=2)
  async def leveling_button(self,interaction,button):
   if not interaction.guild or interaction.guild.id!=self.guild.id:
