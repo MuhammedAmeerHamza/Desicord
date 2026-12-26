@@ -22,6 +22,7 @@ from leveling import award_message_xp, get_leaderboard, get_rank, is_enabled, se
 from dashboard_server import start_dashboard
 from dashboard_features import setup as setup_dashboard_features, get_settings
 from voting import setup as setup_voting
+from control_center import setup as setup_control_center
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(name)s | %(message)s")
@@ -56,6 +57,7 @@ class Desicord(commands.Bot):
     async def setup_hook(self) -> None:
         await setup_dashboard_features(self)
         setup_voting(self)
+        setup_control_center(self)
         try:
             synced = await self.tree.sync()
             log.info("Synced %s global application commands.", len(synced))
@@ -88,6 +90,10 @@ async def help_command(interaction: discord.Interaction) -> None:
     embed = discord.Embed(title="Desicord 🇵🇰 — Command Guide",
                           description="A little desi masti for your server!",
                           color=discord.Color.green())
+    embed.add_field(name="/desicord", value="Open the interactive community Control Center.", inline=False)
+    embed.add_field(name="/roadmap", value="View Desicord development progress.", inline=False)
+    embed.add_field(name="/changelog", value="View published releases.", inline=False)
+    embed.add_field(name="/about", value="View Desicord version and project information.", inline=False)
     embed.add_field(name="/joke", value="Get a Pakistani/desi joke.", inline=False)
     embed.add_field(name="/meme", value="Get a meme matching this server's preferences.", inline=False)
     embed.add_field(name="/meme-settings", value="Admins: customise meme topics, regions, languages and content filters.", inline=False)
