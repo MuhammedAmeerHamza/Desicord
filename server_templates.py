@@ -45,7 +45,7 @@ TEMPLATES: dict[str, dict] = {
         ("🔒・TEAM", [("🔐・staff-chat", "text", "staff")])]},
     "development": {"label": "Software & Development", "description": "Software, bots, APIs, games, open-source projects and developer communities.", "roles": ["Admin", "Project Lead", "Maintainer", "Developer", "Contributor", "Tester", "Supporter", "Community Member"], "groups": [
         ("📌・PROJECT HQ", [("👋・welcome", "text", "public"), ("📜・community-rules", "text", "public"), ("📢・release-announcements", "announcement", "public"), ("🗺️・roadmap-and-changelog", "text", "public")]),
-        ("💻・DEVELOPMENT", [("💬・general-dev", "text", "public"), ("🐛・bug-reports", "text", "public"), ("💡・feature-requests", "text", "public"), ("🔌・api-development", "text", "public"), ("🤖・bot-development", "text", "public"), ("🎮・game-development", "text", "public"), ("🧰・tools-and-resources", "text", "public")]),
+        ("💻・DEVELOPMENT", [("💬・general-dev", "text", "public"), ("🧑‍💻・software-development", "text", "public"), ("🐛・bug-reports", "text", "public"), ("💡・feature-requests", "text", "public"), ("🔌・api-development", "text", "public"), ("🤖・bot-development", "text", "public"), ("🎮・game-development", "text", "public"), ("🧰・tools-and-resources", "text", "public")]),
         ("🧪・TESTING & SUPPORT", [("🧪・testing-feedback", "text", "public"), ("🆘・get-help", "text", "public"), ("🔊・Dev Meeting", "voice", "public")]),
         ("🔒・MAINTAINERS", [("🔐・maintainer-chat", "text", "staff"), ("📋・private-planning", "text", "staff")])]},
     "business": {"label": "Business & Startup", "description": "Founders, entrepreneurs, freelancers and business networks.", "roles": ["Admin", "Founder", "Manager", "Mentor", "Member", "Guest"], "groups": [
