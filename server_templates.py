@@ -240,7 +240,7 @@ def _is_owner_or_admin(guild: discord.Guild | None, user: discord.abc.User) -> b
         return False
     if guild.owner_id == user.id:
         return True
-    return isinstance(user, discord.Member) and user.guild_permissions.administrator
+    return bool(getattr(getattr(user, "guild_permissions", None), "administrator", False))
 
 async def create_server_structure(guild: discord.Guild, template_key: str, access: str, style: str) -> dict:
     if template_key not in TEMPLATES:
