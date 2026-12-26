@@ -90,6 +90,10 @@ async def help_command(interaction: discord.Interaction) -> None:
     embed = discord.Embed(title="Desicord 🇵🇰 — Command Guide",
                           description="A little desi masti for your server!",
                           color=discord.Color.green())
+    embed.add_field(name="/desicord", value="Open the interactive community Control Center.", inline=False)
+    embed.add_field(name="/roadmap", value="View Desicord development progress.", inline=False)
+    embed.add_field(name="/changelog", value="View published releases.", inline=False)
+    embed.add_field(name="/about", value="View Desicord version and project information.", inline=False)
     embed.add_field(name="/joke", value="Get a Pakistani/desi joke.", inline=False)
     embed.add_field(name="/meme", value="Get a meme matching this server's preferences.", inline=False)
     embed.add_field(name="/meme-settings", value="Admins: customise meme topics, regions, languages and content filters.", inline=False)
