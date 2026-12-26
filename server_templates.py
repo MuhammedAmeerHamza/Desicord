@@ -271,7 +271,10 @@ async def create_server_structure(guild: discord.Guild, template_key: str, acces
         category = discord.utils.get(guild.categories, name=styled_category)
         if category is None:
             try:
-                category = await guild.create_category(styled_category, reason="Desicord community template")
+                category_access = "staff" if all(level == "staff" for _, _, level in channels) else "public"
+                category_private = access != "public" or category_access == "staff"
+                category_overwrites = _permissions_for(guild, roles, category_access, category_private)
+                category = await guild.create_category(styled_category, overwrites=category_overwrites, reason="Desicord community template")
                 result["categories"] += 1
             except discord.HTTPException as exc:
                 result["errors"].append(f"Category {styled_category}: {exc}")
