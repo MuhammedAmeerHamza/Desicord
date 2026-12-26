@@ -256,7 +256,12 @@ async def create_server_structure(guild: discord.Guild, template_key: str, acces
             result["skipped"] += 1
             continue
         try:
-            role = await guild.create_role(name=name, colour=discord.Colour.default(), hoist=role_name in {"Admin", "Moderator", "Owner", "Project Lead", "Team Lead"}, mentionable=False, reason="Desicord community template")
+            role_permissions = discord.Permissions.none()
+            if role_name == "Admin":
+                role_permissions.update(manage_channels=True, manage_roles=True, manage_messages=True, manage_nicknames=True, manage_events=True)
+            elif role_name in {"Moderator", "Head Moderator", "Support Lead", "Support Agent"}:
+                role_permissions.update(manage_messages=True, moderate_members=True, kick_members=True)
+            role = await guild.create_role(name=name, permissions=role_permissions, colour=discord.Colour.default(), hoist=role_name in {"Admin", "Moderator", "Owner", "Project Lead", "Team Lead"}, mentionable=False, reason="Desicord community template")
             roles[role_name] = role
             result["roles"] += 1
         except discord.HTTPException as exc:
